@@ -278,6 +278,12 @@ export async function GetCurrentUserHandler(
       status: true,
       isSuperAdmin: true,
       createdAt: true,
+      departmentRole: {
+        select: {
+          role: true,
+          department: { select: { id: true, name: true, type: true } },
+        },
+      },
     },
   });
 
