@@ -8,25 +8,15 @@ import Logger from "./core/Logger.js";
 import { AppError } from "./core/AppError.js";
 import { InternalError, PayloadTooLargeError } from "./core/CustomError.js";
 import authRouter from "./modules/auth/auth.route.js";
+import departmentRouter from "./modules/department/department.route.js";
 
 const app = express();
 
 app.use(cookieParser());
 app.use(express.json({ limit: "1mb" }));
 
-let items = [
-  { id: 1, name: "Item One" },
-  { id: 2, name: "Item Two" },
-];
-
-app.get("/health", (req, res) => {
-  res.json({
-    items,
-    message: "This is health check for frehaymanot.",
-  });
-});
-
 app.use("/api/auth", authRouter);
+app.use("/api", departmentRouter)
 
 app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
   if (err instanceof AppError) {
