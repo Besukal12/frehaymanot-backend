@@ -16,7 +16,7 @@ app.use(cookieParser());
 app.use(express.json({ limit: "1mb" }));
 
 app.use("/api/auth", authRouter);
-app.use("/api", departmentRouter)
+app.use("/api/departments", departmentRouter)
 
 app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
   if (err instanceof AppError) {
