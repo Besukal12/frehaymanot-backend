@@ -184,6 +184,14 @@ export function requireDepartmentMemberRole(role: DepartmentRole) {
       throw new NotFoundError("Department member not found");
     }
 
+    if (
+      !access.isSuperAdmin &&
+      access.role === DepartmentRole.STAFF &&
+      req.auth?.userId !== parsedUserId.data
+    ) {
+      throw new NotFoundError("Department member not found");
+    }
+
     next();
   };
 }

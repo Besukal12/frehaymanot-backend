@@ -5,6 +5,7 @@ import {
   DepartmentRoleUserIdSchema,
   department,
   UpdateDepartmentRoleSchema,
+  UpdateStaffSchema,
 } from "./department.schema.js";
 import { validationError } from "../auth/auth.service.js";
 import { AppError } from "../../core/AppError.js";
@@ -444,18 +445,12 @@ export async function GetAdminDetails(req: Request, res: Response) {
   return getDepartmentRoleDetails(req, res, DepartmentRole.ADMIN, "admin");
 }
 
-export async function UpdateStaff(req: Request, res: Response) {
+export async function PromoteStaffToAdmin(req: Request, res: Response) {
   try {
     const parsedId = DepartmentRoleUserIdSchema.safeParse(req.params.userId);
 
     if (!parsedId.success) {
       throw validationError(parsedId.error.issues);
-    }
-
-    const parsedBody = UpdateDepartmentRoleSchema.safeParse(req.body);
-
-    if (!parsedBody.success) {
-      throw validationError(parsedBody.error.issues);
     }
 
     const existingStaff = await prisma.userDepartmentRole.findUnique({
@@ -467,32 +462,111 @@ export async function UpdateStaff(req: Request, res: Response) {
       throw new NotFoundError("Department staff not found");
     }
 
-    const departmentExists = await prisma.department.findUnique({
-      where: { id: parsedBody.data.departmentId },
-      select: { id: true },
+    const admin = await prisma.userDepartmentRole.update({
+      where: { userId: parsedId.data },
+      data: { role: DepartmentRole.ADMIN },
+      select: departmentRoleDetailsSelect,
     });
 
-    if (!departmentExists) {
-      throw new NotFoundError("Department not found");
+    return res.status(200).json({
+      message: "Staff promoted to department admin successfully.",
+      admin,
+    });
+  } catch (error) {
+    if (error instanceof AppError) {
+      throw error;
     }
     if (
-      req.departmentAccess &&
-      !req.departmentAccess.isSuperAdmin &&
-      req.departmentAccess.departmentId !== parsedBody.data.departmentId
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2025"
+    ) {
+      throw new NotFoundError("Department staff not found");
+    }
+    throw new InternalError("Internal server error.");
+  }
+}
+
+export async function UpdateStaff(req: Request, res: Response) {
+  try {
+    const parsedId = DepartmentRoleUserIdSchema.safeParse(req.params.userId);
+
+    if (!parsedId.success) {
+      throw validationError(parsedId.error.issues);
+    }
+
+    const parsedBody = UpdateStaffSchema.safeParse(req.body);
+
+    if (!parsedBody.success) {
+      throw validationError(parsedBody.error.issues);
+    }
+
+    const access = req.departmentAccess;
+    if (!access) {
+      throw new UnauthorizedError("Department access required");
+    }
+
+    const existingStaff = await prisma.userDepartmentRole.findUnique({
+      where: { userId: parsedId.data },
+      select: { role: true, departmentId: true },
+    });
+
+    if (!existingStaff || existingStaff.role !== DepartmentRole.STAFF) {
+      throw new NotFoundError("Department staff not found");
+    }
+
+    if (
+      !access.isSuperAdmin &&
+      (access.departmentId !== existingStaff.departmentId ||
+        (parsedBody.data.departmentId !== undefined &&
+          parsedBody.data.departmentId !== access.departmentId))
     ) {
       throw new ForbiddenError(
-        "You can only assign staff within your own department",
+        "You can only edit staff within your own department",
       );
     }
 
-    const updatedStaff = await prisma.userDepartmentRole.update({
-      where: { userId: parsedId.data },
-      data: { departmentId: parsedBody.data.departmentId },
-      select: {
-        userId: true,
-        departmentId: true,
-        role: true,
-      },
+    if (parsedBody.data.departmentId !== undefined) {
+      const departmentExists = await prisma.department.findUnique({
+        where: { id: parsedBody.data.departmentId },
+        select: { id: true },
+      });
+
+      if (!departmentExists) {
+        throw new NotFoundError("Department not found");
+      }
+    }
+
+    const updatedStaff = await prisma.$transaction(async (tx) => {
+      const profileData = {
+        username: parsedBody.data.username,
+        phone: parsedBody.data.phone,
+        gender: parsedBody.data.gender,
+      };
+
+      if (Object.values(profileData).some((value) => value !== undefined)) {
+        await tx.user.update({
+          where: { id: parsedId.data },
+          data: profileData,
+        });
+      }
+
+      if (parsedBody.data.departmentId !== undefined) {
+        await tx.userDepartmentRole.update({
+          where: { userId: parsedId.data },
+          data: { departmentId: parsedBody.data.departmentId },
+        });
+      }
+
+      const updatedRole = await tx.userDepartmentRole.findUnique({
+        where: { userId: parsedId.data },
+        select: departmentRoleDetailsSelect,
+      });
+
+      if (!updatedRole) {
+        throw new NotFoundError("Department staff not found");
+      }
+
+      return updatedRole;
     });
 
     return res.status(200).json({
@@ -508,6 +582,12 @@ export async function UpdateStaff(req: Request, res: Response) {
       error.code === "P2025"
     ) {
       throw new NotFoundError("Department staff not found");
+    }
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      throw new ConflictError("Username is already in use");
     }
     throw new InternalError("Internal server error.");
   }

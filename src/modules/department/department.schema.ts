@@ -2,7 +2,9 @@ import { z } from "zod";
 import {
   DepartmentRole,
   DepartmentType,
+  Gender,
 } from "../../generated/prisma/enums.js";
+import { PhoneSchema, UsernameSchema } from "../../lib/validation.js";
 
 export const department = z
   .object({
@@ -33,3 +35,15 @@ export const UpdateDepartmentRoleSchema = z
     departmentId: z.number().int().positive(),
   })
   .strict();
+
+export const UpdateStaffSchema = z
+  .object({
+    username: UsernameSchema.optional(),
+    phone: PhoneSchema.optional(),
+    gender: z.enum(Gender).optional(),
+    departmentId: z.number().int().positive().optional(),
+  })
+  .strict()
+  .refine((data) => Object.values(data).some((value) => value !== undefined), {
+    message: "Provide at least one field to update",
+  });

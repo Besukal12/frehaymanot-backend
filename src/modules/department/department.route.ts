@@ -18,6 +18,7 @@ import {
   ListAdmins,
   ListDepartments,
   ListStaff,
+  PromoteStaffToAdmin,
   UpdateDepartment,
   UpdateStaff,
 } from "./department.controller.js";
@@ -39,20 +40,19 @@ departmentRouter.get("/admins", requireSuperAdmin, ListAdmins);
 departmentRouter.get("/admins/:userId", requireSuperAdmin, GetAdminDetails);
 departmentRouter.get(
   "/staff",
-  requireSuperAdminOrDepartmentRole(
-    DepartmentRole.ADMIN,
-    DepartmentRole.STAFF,
-  ),
+  requireSuperAdminOrDepartmentRole(DepartmentRole.ADMIN),
   ListStaff,
 );
 departmentRouter.get(
   "/staff/:userId",
-  requireSuperAdminOrDepartmentRole(
-    DepartmentRole.ADMIN,
-    DepartmentRole.STAFF,
-  ),
+  requireSuperAdminOrDepartmentRole(DepartmentRole.ADMIN, DepartmentRole.STAFF),
   requireDepartmentMemberRole(DepartmentRole.STAFF),
   GetStaffDetails,
+);
+departmentRouter.patch(
+  "/staff/:userId/promote",
+  requireSuperAdmin,
+  PromoteStaffToAdmin,
 );
 departmentRouter.patch(
   "/staff/:userId",
