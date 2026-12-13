@@ -8,7 +8,11 @@ import {
   UnauthorizedError,
 } from "../core/CustomError.js";
 import { prisma } from "../config/prisma.js";
-import { DepartmentRole, UserStatus } from "../generated/prisma/enums.js";
+import {
+  DepartmentRole,
+  DepartmentType,
+  UserStatus,
+} from "../generated/prisma/enums.js";
 
 type DepartmentAccess = {
   isSuperAdmin: boolean;
@@ -156,6 +160,126 @@ export function requireSuperAdminOrDepartmentRole(
     };
     next();
   };
+}
+
+export function requireSuperAdminOrDepartmentTypeRole(
+  departmentType: DepartmentType,
+  ...roles: DepartmentRole[]
+) {
+  return async (
+    req: Request,
+    _res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    if (!req.auth) throw new UnauthorizedError("Authentication required.");
+
+    const user = await prisma.user.findUnique({
+      where: { id: req.auth.userId },
+      select: { isSuperAdmin: true, status: true },
+    });
+
+    if (!user || user.status !== UserStatus.ACTIVE) {
+      throw new UnauthorizedError("An active account is required.");
+    }
+
+    if (user.isSuperAdmin) {
+      req.departmentAccess = { isSuperAdmin: true };
+      next();
+      return;
+    }
+
+    const membership = await prisma.userDepartmentRole.findUnique({
+      where: { userId: req.auth.userId },
+      select: {
+        role: true,
+        departmentId: true,
+        department: { select: { type: true, isActive: true } },
+      },
+    });
+
+    if (
+      !membership ||
+      !membership.department.isActive ||
+      membership.department.type !== departmentType ||
+      !roles.includes(membership.role)
+    ) {
+      throw new ForbiddenError(
+        `Access requires an active ${departmentType.toLowerCase()} department role.`,
+      );
+    }
+
+    req.departmentAccess = {
+      isSuperAdmin: false,
+      departmentId: membership.departmentId,
+      role: membership.role,
+    };
+    next();
+  };
+}
+
+export async function requireStudentOwnerOrMembersDepartment(
+  req: Request,
+  _res: Response,
+  next: NextFunction,
+): Promise<void> {
+  if (!req.auth) throw new UnauthorizedError("Authentication required.");
+
+  const parsedStudentId = z.uuid().safeParse(req.params.studentId);
+  if (!parsedStudentId.success) {
+    throw new BadRequestError("Invalid student ID.");
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: req.auth.userId },
+    select: { isSuperAdmin: true, status: true },
+  });
+
+  if (!user || user.status !== UserStatus.ACTIVE) {
+    throw new UnauthorizedError("An active account is required.");
+  }
+
+  if (user.isSuperAdmin) {
+    req.departmentAccess = { isSuperAdmin: true };
+    next();
+    return;
+  }
+
+  const membership = await prisma.userDepartmentRole.findUnique({
+    where: { userId: req.auth.userId },
+    select: {
+      role: true,
+      departmentId: true,
+      department: { select: { type: true, isActive: true } },
+    },
+  });
+
+  if (
+    membership?.department.isActive &&
+    membership.department.type === DepartmentType.MEMBERS &&
+    [DepartmentRole.ADMIN, DepartmentRole.STAFF].includes(membership.role)
+  ) {
+    req.departmentAccess = {
+      isSuperAdmin: false,
+      departmentId: membership.departmentId,
+      role: membership.role,
+    };
+    next();
+    return;
+  }
+
+  const ownedStudent = await prisma.student.findFirst({
+    where: {
+      id: parsedStudentId.data,
+      userId: req.auth.userId,
+    },
+    select: { id: true },
+  });
+
+  if (!ownedStudent) {
+    throw new NotFoundError("Student not found.");
+  }
+
+  next();
 }
 
 export function requireDepartmentMemberRole(role: DepartmentRole) {

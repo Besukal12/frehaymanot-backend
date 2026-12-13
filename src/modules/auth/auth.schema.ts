@@ -31,7 +31,12 @@ export const ChangePasswordSchema = z
     message: "New password must be different from the current password",
   });
 
-export const StudentProfileSchema = z
+const evidenceImageUrlSchema = z.url().refine((value) => {
+  const url = new URL(value);
+  return url.protocol === "https:" && url.hostname === "res.cloudinary.com";
+}, "Evidence must be a secure Cloudinary URL");
+
+const studentProfileFieldsSchema = z
   .object({
     fullName: z.string().trim().min(2).max(120),
     dateOfBirth: z.iso
@@ -45,19 +50,15 @@ export const StudentProfileSchema = z
     currentStatus: z.enum(StudentCurrentStatus),
     attendedPreviousSchool: z.boolean().default(false),
     previousSchoolName: z.string().trim().min(1).max(120).optional(),
-    evidenceImageUrl: z
-      .url()
-      .refine((value) => {
-        const url = new URL(value);
-        return (
-          url.protocol === "https:" && url.hostname === "res.cloudinary.com"
-        );
-      }, "Evidence must be a secure Cloudinary URL")
-      .optional(),
+    evidenceImageUrl: evidenceImageUrlSchema.optional(),
     evidenceStorageKey: z.string().trim().min(1).max(255).optional(),
   })
-  .strict()
-  .superRefine((data, ctx) => {
+  .strict();
+
+function refineStudentProfile(
+  data: z.output<typeof studentProfileFieldsSchema>,
+  ctx: z.RefinementCtx,
+) {
     const [birthYear, birthMonth, birthDay] = data.dateOfBirth
       .split("-")
       .map(Number);
@@ -112,6 +113,27 @@ export const StudentProfileSchema = z
         message: "Both the Cloudinary URL and public ID are required",
       });
     }
+}
+
+export const StudentProfileSchema =
+  studentProfileFieldsSchema.superRefine(refineStudentProfile);
+
+export const UpdateStudentProfileSchema = studentProfileFieldsSchema
+  .partial()
+  .extend({
+    previousSchoolName: z
+      .string()
+      .trim()
+      .min(1)
+      .max(120)
+      .nullable()
+      .optional(),
+    evidenceImageUrl: evidenceImageUrlSchema.nullable().optional(),
+    evidenceStorageKey: z.string().trim().min(1).max(255).nullable().optional(),
+  })
+  .strict()
+  .refine((data) => Object.values(data).some((value) => value !== undefined), {
+    message: "Provide at least one field to update.",
   });
 
 export type RegisterInput = z.infer<typeof RegisterSchema>;
