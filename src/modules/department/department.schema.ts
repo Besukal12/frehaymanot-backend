@@ -13,6 +13,12 @@ export const department = z
   })
   .strict();
 
+export const UpdateDepartmentSchema = department
+  .partial()
+  .refine((data) => Object.values(data).some((value) => value !== undefined), {
+    message: "Provide at least one department field to update.",
+  });
+
 const departmentRole = z
   .object({
     userId: z.uuid(),
@@ -45,5 +51,5 @@ export const UpdateStaffSchema = z
   })
   .strict()
   .refine((data) => Object.values(data).some((value) => value !== undefined), {
-    message: "Provide at least one field to update",
+    message: "Provide at least one field to update.",
   });

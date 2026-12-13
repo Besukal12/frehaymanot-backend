@@ -31,7 +31,7 @@ export function requireAuth(
   next: NextFunction,
 ): void {
   const match = /^Bearer\s+(\S+)$/i.exec(req.get("authorization") ?? "");
-  if (!match) throw new UnauthorizedError("Authentication required");
+  if (!match) throw new UnauthorizedError("Authentication required.");
 
   req.auth = verifyAccessToken(match[1]);
   next();
@@ -43,7 +43,7 @@ export async function requireSuperAdmin(
   _res: Response,
   next: NextFunction,
 ): Promise<void> {
-  if (!req.auth) throw new UnauthorizedError("Authentication required");
+  if (!req.auth) throw new UnauthorizedError("Authentication required.");
 
   const user = await prisma.user.findUnique({
     where: { id: req.auth.userId },
@@ -51,10 +51,10 @@ export async function requireSuperAdmin(
   });
 
   if (!user || user.status !== UserStatus.ACTIVE) {
-    throw new UnauthorizedError("Active account required");
+    throw new UnauthorizedError("An active account is required.");
   }
   if (!user.isSuperAdmin)
-    throw new ForbiddenError("Super admin access required");
+    throw new ForbiddenError("Super admin access is required.");
 
   req.departmentAccess = { isSuperAdmin: true };
   next();
@@ -66,7 +66,7 @@ export function requireDepartmentRole(...roles: DepartmentRole[]) {
     _res: Response,
     next: NextFunction,
   ): Promise<void> => {
-    if (!req.auth) throw new UnauthorizedError("Authentication required");
+    if (!req.auth) throw new UnauthorizedError("Authentication required.");
 
     const user = await prisma.user.findUnique({
       where: { id: req.auth.userId },
@@ -74,7 +74,7 @@ export function requireDepartmentRole(...roles: DepartmentRole[]) {
     });
 
     if (!user || user.status !== UserStatus.ACTIVE) {
-      throw new UnauthorizedError("Active account required");
+      throw new UnauthorizedError("An active account is required.");
     }
 
     const membership = await prisma.userDepartmentRole.findUnique({
@@ -91,7 +91,9 @@ export function requireDepartmentRole(...roles: DepartmentRole[]) {
       !membership.department.isActive ||
       !roles.includes(membership.role)
     ) {
-      throw new ForbiddenError("Insufficient department role");
+      throw new ForbiddenError(
+        "You do not have the required department role.",
+      );
     }
 
     req.departmentAccess = {
@@ -111,7 +113,7 @@ export function requireSuperAdminOrDepartmentRole(
     _res: Response,
     next: NextFunction,
   ): Promise<void> => {
-    if (!req.auth) throw new UnauthorizedError("Authentication required");
+    if (!req.auth) throw new UnauthorizedError("Authentication required.");
 
     const user = await prisma.user.findUnique({
       where: { id: req.auth.userId },
@@ -119,7 +121,7 @@ export function requireSuperAdminOrDepartmentRole(
     });
 
     if (!user || user.status !== UserStatus.ACTIVE) {
-      throw new UnauthorizedError("Active account required");
+      throw new UnauthorizedError("An active account is required.");
     }
 
     if (user.isSuperAdmin) {
@@ -142,7 +144,9 @@ export function requireSuperAdminOrDepartmentRole(
       !membership.department.isActive ||
       !roles.includes(membership.role)
     ) {
-      throw new ForbiddenError("Insufficient department role");
+      throw new ForbiddenError(
+        "You do not have the required department role.",
+      );
     }
 
     req.departmentAccess = {
@@ -161,11 +165,13 @@ export function requireDepartmentMemberRole(role: DepartmentRole) {
     next: NextFunction,
   ): Promise<void> => {
     const access = req.departmentAccess;
-    if (!access) throw new UnauthorizedError("Department access required");
+    if (!access) {
+      throw new ForbiddenError("Department access is required.");
+    }
 
     const parsedUserId = z.uuid().safeParse(req.params.userId);
     if (!parsedUserId.success) {
-      throw new BadRequestError("Invalid user ID");
+      throw new BadRequestError("Invalid user ID.");
     }
 
     const member = await prisma.userDepartmentRole.findUnique({
@@ -174,14 +180,14 @@ export function requireDepartmentMemberRole(role: DepartmentRole) {
     });
 
     if (!member || member.role !== role) {
-      throw new NotFoundError("Department member not found");
+      throw new NotFoundError("Department member not found.");
     }
 
     if (
       !access.isSuperAdmin &&
       member.departmentId !== access.departmentId
     ) {
-      throw new NotFoundError("Department member not found");
+      throw new NotFoundError("Department member not found.");
     }
 
     if (
@@ -189,7 +195,7 @@ export function requireDepartmentMemberRole(role: DepartmentRole) {
       access.role === DepartmentRole.STAFF &&
       req.auth?.userId !== parsedUserId.data
     ) {
-      throw new NotFoundError("Department member not found");
+      throw new NotFoundError("Department member not found.");
     }
 
     next();

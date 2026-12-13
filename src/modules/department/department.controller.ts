@@ -5,6 +5,7 @@ import {
   DepartmentRoleUserIdSchema,
   department,
   UpdateDepartmentRoleSchema,
+  UpdateDepartmentSchema,
   UpdateStaffSchema,
 } from "./department.schema.js";
 import { validationError } from "../auth/auth.service.js";
@@ -60,7 +61,7 @@ export async function CreateDepartment(req: Request, res: Response) {
   });
 
   if (existingDepartment) {
-    throw new ConflictError("A Department with this name is already exist.");
+    throw new ConflictError("A department with this name already exists.");
   }
 
   try {
@@ -82,7 +83,7 @@ export async function CreateDepartment(req: Request, res: Response) {
     });
 
     res.status(201).json({
-      message: "Department Created Successfully.",
+      message: "Department created successfully.",
       name: result.name,
       type: result.type,
     });
@@ -91,7 +92,7 @@ export async function CreateDepartment(req: Request, res: Response) {
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2002"
     )
-      throw new ConflictError("An department with this name already exists");
+      throw new ConflictError("A department with this name already exists.");
     throw error;
   }
 }
@@ -110,11 +111,13 @@ export async function ListDepartments(req: Request, res: Response) {
     });
 
     res.status(200).json({
-      message: "Departmets listed successfully",
+      message: "Departments listed successfully.",
       departments,
     });
   } catch (error) {
-    res.status(500);
+    if (error instanceof AppError) {
+      throw error;
+    }
     throw new InternalError("Internal server error.");
   }
 }
@@ -122,10 +125,10 @@ export async function ListDepartments(req: Request, res: Response) {
 export async function UpdateDepartment(req: Request, res: Response) {
   try {
     const id = Number(req.params.id);
-    const parsed = department.partial().safeParse(req.body);
+    const parsed = UpdateDepartmentSchema.safeParse(req.body);
 
     if (!Number.isInteger(id) || id <= 0) {
-      throw new BadRequestError("Invalid department ID");
+      throw new BadRequestError("Invalid department ID.");
     }
 
     if (!parsed.success) {
@@ -139,7 +142,7 @@ export async function UpdateDepartment(req: Request, res: Response) {
     });
 
     if (!existing) {
-      throw new NotFoundError("Department not found");
+      throw new NotFoundError("Department not found.");
     }
 
     const updatedDepartment = await prisma.department.update({
@@ -164,13 +167,13 @@ export async function UpdateDepartment(req: Request, res: Response) {
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2002"
     ) {
-      throw new ConflictError("A department with this name already exists");
+      throw new ConflictError("A department with this name already exists.");
     }
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2025"
     ) {
-      throw new NotFoundError("Department not found");
+      throw new NotFoundError("Department not found.");
     }
     throw new InternalError("Internal server error.");
   }
@@ -188,7 +191,7 @@ export async function CreateDepartmentAdmin(req: Request, res: Response) {
     const createdById = req.auth?.userId;
 
     if (!createdById) {
-      throw new UnauthorizedError("Authentication required");
+      throw new UnauthorizedError("Authentication required.");
     }
 
     const userExists = await prisma.user.findUnique({
@@ -196,7 +199,7 @@ export async function CreateDepartmentAdmin(req: Request, res: Response) {
     });
 
     if (!userExists) {
-      throw new NotFoundError("User not found");
+      throw new NotFoundError("User not found.");
     }
 
     const departmentExists = await prisma.department.findUnique({
@@ -204,7 +207,7 @@ export async function CreateDepartmentAdmin(req: Request, res: Response) {
     });
 
     if (!departmentExists) {
-      throw new NotFoundError("Department not found");
+      throw new NotFoundError("Department not found.");
     }
 
     const result = await prisma.$transaction(async (tx) => {
@@ -226,7 +229,7 @@ export async function CreateDepartmentAdmin(req: Request, res: Response) {
     });
 
     res.status(201).json({
-      message: "Department Admin Created Successfully.",
+      message: "Department admin created successfully.",
       name: result.userId,
       department: result.departmentId,
       role: result.role,
@@ -239,13 +242,13 @@ export async function CreateDepartmentAdmin(req: Request, res: Response) {
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2002"
     ) {
-      throw new ConflictError("A department with this name already exists");
+      throw new ConflictError("This user already has a department role.");
     }
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2025"
     ) {
-      throw new NotFoundError("Department not found");
+      throw new NotFoundError("User or department not found.");
     }
     throw new InternalError("Internal server error.");
   }
@@ -263,7 +266,7 @@ export async function CreateDepartmentStaff(req: Request, res: Response) {
     const createdById = req.auth?.userId;
 
     if (!createdById) {
-      throw new UnauthorizedError("Authentication required");
+      throw new UnauthorizedError("Authentication required.");
     }
     if (
       req.departmentAccess &&
@@ -271,7 +274,7 @@ export async function CreateDepartmentStaff(req: Request, res: Response) {
       req.departmentAccess.departmentId !== data.departmentId
     ) {
       throw new ForbiddenError(
-        "You can only add staff to your own department",
+        "You can only add staff to your own department.",
       );
     }
 
@@ -280,7 +283,7 @@ export async function CreateDepartmentStaff(req: Request, res: Response) {
     });
 
     if (!userExists) {
-      throw new NotFoundError("User not found");
+      throw new NotFoundError("User not found.");
     }
 
     const departmentExists = await prisma.department.findUnique({
@@ -288,7 +291,7 @@ export async function CreateDepartmentStaff(req: Request, res: Response) {
     });
 
     if (!departmentExists) {
-      throw new NotFoundError("Department not found");
+      throw new NotFoundError("Department not found.");
     }
 
     const result = await prisma.$transaction(async (tx) => {
@@ -310,7 +313,7 @@ export async function CreateDepartmentStaff(req: Request, res: Response) {
     });
 
     res.status(201).json({
-      message: "Department Staff Created Successfully.",
+      message: "Department staff created successfully.",
       name: result.userId,
       department: result.departmentId,
       role: result.role,
@@ -323,13 +326,13 @@ export async function CreateDepartmentStaff(req: Request, res: Response) {
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2002"
     ) {
-      throw new ConflictError("A department with this name already exists");
+      throw new ConflictError("This user already has a department role.");
     }
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2025"
     ) {
-      throw new NotFoundError("Department not found");
+      throw new NotFoundError("User or department not found.");
     }
     throw new InternalError("Internal server error.");
   }
@@ -348,24 +351,12 @@ export async function ListStaff(req: Request, res: Response) {
     });
 
     res.status(200).json({
-      message: "Departmets Staffs listed successfully",
+      message: "Department staff listed successfully.",
       departments,
     });
   } catch (error) {
     if (error instanceof AppError) {
       throw error;
-    }
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
-      throw new ConflictError("A department with this name already exists");
-    }
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2025"
-    ) {
-      throw new NotFoundError("Department not found");
     }
     throw new InternalError("Internal server error.");
   }
@@ -380,24 +371,12 @@ export async function ListAdmins(req: Request, res: Response) {
     });
 
     res.status(200).json({
-      message: "Departmets Admins listed successfully",
+      message: "Department admins listed successfully.",
       departments,
     });
   } catch (error) {
     if (error instanceof AppError) {
       throw error;
-    }
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
-      throw new ConflictError("A department with this name already exists");
-    }
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2025"
-    ) {
-      throw new NotFoundError("Department not found");
     }
     throw new InternalError("Internal server error.");
   }
@@ -425,7 +404,7 @@ async function getDepartmentRoleDetails(
     });
 
     if (!member) {
-      throw new NotFoundError(`Department ${label} not found`);
+      throw new NotFoundError(`Department ${label} not found.`);
     }
 
     return res.status(200).json({ [label]: member });
@@ -459,7 +438,7 @@ export async function PromoteStaffToAdmin(req: Request, res: Response) {
     });
 
     if (!existingStaff || existingStaff.role !== DepartmentRole.STAFF) {
-      throw new NotFoundError("Department staff not found");
+      throw new NotFoundError("Department staff not found.");
     }
 
     const admin = await prisma.userDepartmentRole.update({
@@ -469,7 +448,7 @@ export async function PromoteStaffToAdmin(req: Request, res: Response) {
     });
 
     return res.status(200).json({
-      message: "Staff promoted to department admin successfully.",
+      message: "Staff member promoted to department admin successfully.",
       admin,
     });
   } catch (error) {
@@ -480,7 +459,7 @@ export async function PromoteStaffToAdmin(req: Request, res: Response) {
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2025"
     ) {
-      throw new NotFoundError("Department staff not found");
+      throw new NotFoundError("Department staff not found.");
     }
     throw new InternalError("Internal server error.");
   }
@@ -502,7 +481,7 @@ export async function UpdateStaff(req: Request, res: Response) {
 
     const access = req.departmentAccess;
     if (!access) {
-      throw new UnauthorizedError("Department access required");
+      throw new ForbiddenError("Department access is required.");
     }
 
     const existingStaff = await prisma.userDepartmentRole.findUnique({
@@ -511,7 +490,7 @@ export async function UpdateStaff(req: Request, res: Response) {
     });
 
     if (!existingStaff || existingStaff.role !== DepartmentRole.STAFF) {
-      throw new NotFoundError("Department staff not found");
+      throw new NotFoundError("Department staff not found.");
     }
 
     if (
@@ -521,7 +500,7 @@ export async function UpdateStaff(req: Request, res: Response) {
           parsedBody.data.departmentId !== access.departmentId))
     ) {
       throw new ForbiddenError(
-        "You can only edit staff within your own department",
+        "You can only edit staff within your own department.",
       );
     }
 
@@ -532,7 +511,7 @@ export async function UpdateStaff(req: Request, res: Response) {
       });
 
       if (!departmentExists) {
-        throw new NotFoundError("Department not found");
+        throw new NotFoundError("Department not found.");
       }
     }
 
@@ -563,7 +542,7 @@ export async function UpdateStaff(req: Request, res: Response) {
       });
 
       if (!updatedRole) {
-        throw new NotFoundError("Department staff not found");
+        throw new NotFoundError("Department staff not found.");
       }
 
       return updatedRole;
@@ -581,13 +560,13 @@ export async function UpdateStaff(req: Request, res: Response) {
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2025"
     ) {
-      throw new NotFoundError("Department staff not found");
+      throw new NotFoundError("Department staff not found.");
     }
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2002"
     ) {
-      throw new ConflictError("Username is already in use");
+      throw new ConflictError("That username is already in use.");
     }
     throw new InternalError("Internal server error.");
   }
@@ -613,7 +592,7 @@ export async function UpdateAdmin(req: Request, res: Response) {
     });
 
     if (!existingAdmin || existingAdmin.role !== DepartmentRole.ADMIN) {
-      throw new NotFoundError("Department admin not found");
+      throw new NotFoundError("Department admin not found.");
     }
 
     const departmentExists = await prisma.department.findUnique({
@@ -622,7 +601,7 @@ export async function UpdateAdmin(req: Request, res: Response) {
     });
 
     if (!departmentExists) {
-      throw new NotFoundError("Department not found");
+      throw new NotFoundError("Department not found.");
     }
 
     const updatedAdmin = await prisma.userDepartmentRole.update({
@@ -647,7 +626,7 @@ export async function UpdateAdmin(req: Request, res: Response) {
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2025"
     ) {
-      throw new NotFoundError("Department admin not found");
+      throw new NotFoundError("Department admin not found.");
     }
     throw new InternalError("Internal server error.");
   }
@@ -674,11 +653,11 @@ async function deleteDepartmentRole(
     });
 
     if (result.count === 0) {
-      throw new NotFoundError(`Department ${label} not found`);
+      throw new NotFoundError(`Department ${label} assignment not found.`);
     }
 
     return res.status(200).json({
-      message: `Department ${label} deleted successfully.`,
+      message: `Department ${label} role removed successfully.`,
     });
   } catch (error) {
     if (error instanceof AppError) {

@@ -9,6 +9,7 @@ import { AppError } from "./core/AppError.js";
 import { InternalError, PayloadTooLargeError } from "./core/CustomError.js";
 import authRouter from "./modules/auth/auth.route.js";
 import departmentRouter from "./modules/department/department.route.js";
+import studentsRouter from "./modules/students/students.route.js";
 
 const app = express();
 
@@ -16,7 +17,8 @@ app.use(cookieParser());
 app.use(express.json({ limit: "1mb" }));
 
 app.use("/api/auth", authRouter);
-app.use("/api/departments", departmentRouter)
+app.use("/api/departments", departmentRouter);
+app.use("/api/students", studentsRouter);
 
 app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
   if (err instanceof AppError) {
