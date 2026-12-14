@@ -8,6 +8,7 @@ import {
   UpdateStudentProfileSchema,
 } from "../auth/auth.schema.js";
 import {
+  UpdateStudentAddressSchema,
   StudentIdSchema,
   UpdateStudentMembershipSchema,
 } from "./students.schema.js";
@@ -93,6 +94,25 @@ export async function UpdateStudentDetail(req: Request, res: Response) {
 
     if (!parsedId.success) {
       throw validationError(parsedId.error.issues);
+    }
+
+    if (!req.departmentAccess) {
+      const parsedAddress = UpdateStudentAddressSchema.safeParse(req.body);
+
+      if (!parsedAddress.success) {
+        throw validationError(parsedAddress.error.issues);
+      }
+
+      const student = await prisma.student.update({
+        where: { id: parsedId.data },
+        data: parsedAddress.data,
+        select: studentDetailsSelect,
+      });
+
+      return res.status(200).json({
+        message: "Student address updated successfully.",
+        student,
+      });
     }
 
     const parsedBody = UpdateStudentProfileSchema.safeParse(req.body);
