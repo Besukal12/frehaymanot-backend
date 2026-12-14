@@ -1,9 +1,4 @@
-import {
-  Router,
-  type Request,
-  type RequestHandler,
-  type Response,
-} from "express";
+import { Router } from "express";
 import {
   DepartmentRole,
   DepartmentType,
@@ -35,14 +30,6 @@ import {
 
 const courseRouter = Router();
 
-const asyncHandler =
-  (
-    controller: (req: Request, res: Response) => Promise<unknown>,
-  ): RequestHandler =>
-  (req, res, next) => {
-    void controller(req, res).catch(next);
-  };
-
 const educationAccess = [
   requireAuth,
   requireSuperAdminOrDepartmentTypeRole(
@@ -64,96 +51,96 @@ const membersAccess = [
 courseRouter.get(
   "/classes/course",
   ...educationAccess,
-  asyncHandler(ListCourseClasses),
+  ListCourseClasses,
 );
 courseRouter.post(
   "/classes/course",
   ...educationAccess,
-  asyncHandler(CreateCourseClass),
+  CreateCourseClass,
 );
 courseRouter.get(
   "/classes/course/:classId",
   ...educationAccess,
-  asyncHandler(GetCourseClass),
+  GetCourseClass,
 );
 courseRouter.patch(
   "/classes/course/:classId",
   ...educationAccess,
-  asyncHandler(UpdateCourseClass),
+  UpdateCourseClass,
 );
 
 courseRouter.get(
   "/classes/mezmur",
   ...membersAccess,
-  asyncHandler(ListMezmurClasses),
+  ListMezmurClasses,
 );
 courseRouter.post(
   "/classes/mezmur",
   ...membersAccess,
-  asyncHandler(CreateMezmurClass),
+  CreateMezmurClass,
 );
 courseRouter.get(
   "/classes/mezmur/:classId",
   ...membersAccess,
-  asyncHandler(GetMezmurClass),
+  GetMezmurClass,
 );
 courseRouter.patch(
   "/classes/mezmur/:classId",
   ...membersAccess,
-  asyncHandler(UpdateMezmurClass),
+  UpdateMezmurClass,
 );
 
 courseRouter.get(
   "/course-seasons",
   ...educationAccess,
-  asyncHandler(ListCourseSeasons),
+  ListCourseSeasons,
 );
 courseRouter.post(
   "/course-seasons",
   ...educationAccess,
-  asyncHandler(CreateCourseSeason),
+  CreateCourseSeason,
 );
 courseRouter.get(
   "/course-seasons/:seasonId",
   ...educationAccess,
-  asyncHandler(GetCourseSeason),
+  GetCourseSeason,
 );
 courseRouter.patch(
   "/course-seasons/:seasonId",
   ...educationAccess,
-  asyncHandler(UpdateCourseSeason),
+  UpdateCourseSeason,
 );
 
 courseRouter.get(
   "/students/:studentId/course-enrollments",
   ...educationAccess,
-  asyncHandler(ListStudentCourseEnrollments),
+  ListStudentCourseEnrollments,
 );
 courseRouter.post(
   "/students/:studentId/course-enrollments",
   ...educationAccess,
-  asyncHandler(CreateCourseEnrollment),
+  CreateCourseEnrollment,
 );
 courseRouter.patch(
   "/course-enrollments/:enrollmentId",
   ...educationAccess,
-  asyncHandler(UpdateCourseEnrollment),
+  UpdateCourseEnrollment,
 );
 
 courseRouter.get(
   "/students/:studentId/mezmur-enrollments",
   ...membersAccess,
-  asyncHandler(ListStudentMezmurEnrollments),
+  ListStudentMezmurEnrollments,
 );
 courseRouter.post(
   "/students/:studentId/mezmur-enrollments",
   ...membersAccess,
-  asyncHandler(CreateMezmurEnrollment),
+  CreateMezmurEnrollment,
 );
 courseRouter.patch(
   "/mezmur-enrollments/:enrollmentId",
   ...membersAccess,
-  asyncHandler(UpdateMezmurEnrollment),
+  UpdateMezmurEnrollment,
 );
 
 export default courseRouter;
