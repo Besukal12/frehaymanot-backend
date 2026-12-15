@@ -375,7 +375,18 @@ model MezmurCategory {
   sortOrder Int     @default(0)
   isActive  Boolean @default(true)
 
-  mezmurs Mezmur[]
+  categories MezmurSubCategory[]
+}
+
+model MezmurSubCategory {
+  id         Int     @id @default(autoincrement())
+  categoryId Int
+  name       String
+  sortOrder  Int     @default(0)
+  isActive   Boolean @default(true)
+
+  category MezmurCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  mezmurs  Mezmur[]
 }
 
 model Mezmur {
@@ -388,8 +399,8 @@ model Mezmur {
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
-  category  MezmurCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  createdBy User           @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  category  MezmurSubCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  createdBy User              @relation(fields: [createdById], references: [id], onDelete: Restrict)
 
   @@index([categoryId, status])
   @@index([title])
