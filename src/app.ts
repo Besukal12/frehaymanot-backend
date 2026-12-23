@@ -12,6 +12,7 @@ import departmentRouter from "./modules/department/department.route.js";
 import studentsRouter from "./modules/students/students.route.js";
 import courseRouter from "./modules/course/course.route.js";
 import mezmurRouter from "./modules/mezmur/mezmur.route.js";
+import libraryRouter from "./modules/library/library.route.js";
 
 const app = express();
 
@@ -24,6 +25,7 @@ app.use("/api/students", studentsRouter);
 app.use("/api/courses", courseRouter)
 app.use("/api/mezmur", mezmurRouter)
 app.use("/api/v1", mezmurRouter)
+app.use("/api/v1", libraryRouter)
 
 app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
   if (err instanceof AppError) {

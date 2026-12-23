@@ -379,13 +379,13 @@ model MezmurCategory {
 }
 
 model MezmurSubCategory {
-  id         Int     @id @default(autoincrement())
-  categoryId Int
-  name       String
-  imageUrl    String?
+  id             Int     @id @default(autoincrement())
+  categoryId     Int
+  name           String
+  imageUrl       String?
   imageStorageId String?
-  sortOrder  Int     @default(0)
-  isActive   Boolean @default(true)
+  sortOrder      Int     @default(0)
+  isActive       Boolean @default(true)
 
   category MezmurCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   mezmurs  Mezmur[]
@@ -438,16 +438,18 @@ model DigitalLibraryItem {
 }
 
 model Announcement {
-  id             Int                  @id @default(autoincrement())
-  title          String
-  body           String               @db.Text
-  audience       AnnouncementAudience
-  targetClassIds Int[]
-  status         ContentStatus        @default(DRAFT)
-  publishedAt    DateTime?
-  createdById    String
-  createdAt      DateTime             @default(now())
-  updatedAt      DateTime             @updatedAt
+  id              Int                  @id @default(autoincrement())
+  title           String
+  body            String               @db.Text
+  audience        AnnouncementAudience
+  targetClassIds  Int[]
+  status          ContentStatus        @default(DRAFT)
+  publishedAt     DateTime?
+  createdById     String
+  imageUrl        String?
+  imageStorageKey String?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
 
   createdBy User @relation(fields: [createdById], references: [id], onDelete: Restrict)
 
