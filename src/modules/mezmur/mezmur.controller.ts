@@ -260,6 +260,7 @@ const mezmurSelect = {
       id: true,
       name: true,
       sortOrder: true,
+      imageUrl: true,
       category: {
         select: {
           id: true,
@@ -335,6 +336,7 @@ export async function GetMezmur(req: Request, res: Response) {
     updatedAt: mezmur.updatedAt,
     subCategoryId: mezmur.categoryId,
     subCategoryName: mezmur.category.name,
+    subCategoryImageUrl: mezmur.category.imageUrl,
     categoryId: mezmur.category.category.id,
     categoryName: mezmur.category.category.name,
   });
