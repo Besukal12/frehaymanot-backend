@@ -39,6 +39,8 @@ export const CreateMezmurSubCategorySchema = z
   .object({
     categoryId: positiveId,
     name,
+    imageUrl: z.string().url().max(2048).nullable().optional(),
+    imageStorageId: z.string().trim().min(1).max(500).nullable().optional(),
     sortOrder: nonNegativeInteger.optional(),
     isActive: z.boolean().optional(),
   })
@@ -48,6 +50,8 @@ export const UpdateMezmurSubCategorySchema = z
   .object({
     categoryId: positiveId.optional(),
     name: name.optional(),
+    imageUrl: z.string().url().max(2048).nullable().optional(),
+    imageStorageId: z.string().trim().min(1).max(500).nullable().optional(),
     sortOrder: nonNegativeInteger.optional(),
     isActive: z.boolean().optional(),
   })

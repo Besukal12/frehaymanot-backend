@@ -382,6 +382,8 @@ model MezmurSubCategory {
   id         Int     @id @default(autoincrement())
   categoryId Int
   name       String
+  imageUrl    String?
+  imageStorageId String?
   sortOrder  Int     @default(0)
   isActive   Boolean @default(true)
 

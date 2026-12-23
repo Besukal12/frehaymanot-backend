@@ -23,6 +23,7 @@ app.use("/api/departments", departmentRouter);
 app.use("/api/students", studentsRouter);
 app.use("/api/courses", courseRouter)
 app.use("/api/mezmur", mezmurRouter)
+app.use("/api/v1", mezmurRouter)
 
 app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
   if (err instanceof AppError) {
