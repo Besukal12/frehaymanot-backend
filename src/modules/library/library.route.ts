@@ -8,14 +8,12 @@ import { DepartmentRole, DepartmentType } from "../../generated/prisma/enums.js"
 import {
   BadRequestError,
   PayloadTooLargeError,
-  UnauthorizedError,
 } from "../../core/CustomError.js";
 import {
   requireAuth,
   requireSuperAdminOrDepartmentTypeRole,
 } from "../../middleware/auth.middleware.js";
 import upload from "../../middleware/uploadToCloudinary.js";
-import { verifyAccessToken } from "../../lib/token.js";
 import {
   CreateLibraryCategory,
   CreateLibraryItem,
@@ -47,18 +45,6 @@ const educationAdmin = [
   ),
 ];
 
-function optionalAuth(req: Request, _res: Response, next: NextFunction): void {
-  const authorization = req.get("authorization");
-  if (!authorization) {
-    next();
-    return;
-  }
-  const match = /^Bearer\s+(\S+)$/i.exec(authorization);
-  if (!match) throw new UnauthorizedError("Authentication required.");
-  req.auth = verifyAccessToken(match[1]);
-  next();
-}
-
 function uploadPdf(req: Request, res: Response, next: NextFunction): void {
   upload.single("pdf")(req, res, (error: unknown) => {
     if (error) {
@@ -82,7 +68,7 @@ function uploadPdf(req: Request, res: Response, next: NextFunction): void {
   });
 }
 
-libraryRouter.get("/library/categories", optionalAuth, ListLibraryCategories);
+libraryRouter.get("/library/categories", requireAuth, ListLibraryCategories);
 libraryRouter.post(
   "/library/categories",
   ...educationAccess,
@@ -94,8 +80,8 @@ libraryRouter.patch(
   UpdateLibraryCategory,
 );
 
-libraryRouter.get("/library/items", optionalAuth, ListLibraryItems);
-libraryRouter.get("/library/items/:id", optionalAuth, GetLibraryItem);
+libraryRouter.get("/library/items", requireAuth, ListLibraryItems);
+libraryRouter.get("/library/items/:id", requireAuth, GetLibraryItem);
 libraryRouter.get(
   "/library/items/:id/download",
   requireAuth,
