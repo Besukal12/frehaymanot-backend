@@ -51,7 +51,7 @@ export async function sendAnnouncementPush(
     announcement.audience,
     announcement.targetClassIds,
   );
-  const users = await prisma.user.findMany({
+  const users: { expoPushToken: string | null }[] = await prisma.user.findMany({
     where: {
       status: UserStatus.ACTIVE,
       expoPushToken: { not: null },

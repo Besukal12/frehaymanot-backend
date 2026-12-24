@@ -56,7 +56,7 @@ const announcementSelect = {
       createdAt: true,
     },
   },
-} as const;
+} satisfies Prisma.AnnouncementSelect;
 
 type AnnouncementAccess = {
   userId: string;
@@ -213,9 +213,7 @@ export async function ListAnnouncements(req: Request, res: Response) {
           OR: studentAudienceConditions(access.enrollments),
         }),
     ...(audience === undefined ? {} : { audience }),
-    ...(search
-      ? { title: { contains: search, mode: "insensitive" } }
-      : {}),
+    ...(search ? { title: { contains: search, mode: "insensitive" } } : {}),
   };
 
   const [items, total] = await Promise.all([
@@ -420,15 +418,11 @@ export async function UpdateAnnouncement(req: Request, res: Response) {
 }
 
 export async function DeleteAnnouncementImage(req: Request, res: Response) {
-  const parsedAnnouncementId = AnnouncementIdSchema.safeParse(
-    req.params.id,
-  );
+  const parsedAnnouncementId = AnnouncementIdSchema.safeParse(req.params.id);
   if (!parsedAnnouncementId.success) {
     throw validationError(parsedAnnouncementId.error.issues);
   }
-  const parsedImageId = AnnouncementImageIdSchema.safeParse(
-    req.params.imageId,
-  );
+  const parsedImageId = AnnouncementImageIdSchema.safeParse(req.params.imageId);
   if (!parsedImageId.success) {
     throw validationError(parsedImageId.error.issues);
   }
