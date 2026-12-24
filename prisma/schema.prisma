@@ -422,8 +422,8 @@ model DigitalLibraryItem {
   categoryId    Int
   title         String
   description   String?       @db.Text
-  gradeNumber   Int
-  pdfUrl        String
+  gradeNumber   Int?
+  pdfUrl        String?
   pdfStorageKey String
   status        ContentStatus @default(DRAFT)
   uploadedById  String

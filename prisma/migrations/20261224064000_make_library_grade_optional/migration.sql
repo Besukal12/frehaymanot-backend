@@ -1,0 +1,3 @@
+ALTER TABLE "DigitalLibraryItem"
+  ALTER COLUMN "gradeNumber" DROP NOT NULL,
+  ALTER COLUMN "pdfUrl" DROP NOT NULL;

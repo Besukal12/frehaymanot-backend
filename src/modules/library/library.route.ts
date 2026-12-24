@@ -19,6 +19,7 @@ import { verifyAccessToken } from "../../lib/token.js";
 import {
   CreateLibraryCategory,
   CreateLibraryItem,
+  DownloadLibraryItem,
   DeleteLibraryItem,
   GetLibraryItem,
   ListLibraryCategories,
@@ -95,6 +96,11 @@ libraryRouter.patch(
 
 libraryRouter.get("/library/items", optionalAuth, ListLibraryItems);
 libraryRouter.get("/library/items/:id", optionalAuth, GetLibraryItem);
+libraryRouter.get(
+  "/library/items/:id/download",
+  requireAuth,
+  DownloadLibraryItem,
+);
 libraryRouter.post(
   "/library/items",
   ...educationAccess,

@@ -37,7 +37,7 @@ export const CreateLibraryItemSchema = z
     categoryId: positiveId,
     title,
     description,
-    gradeNumber: z.coerce.number().int().min(1).max(12),
+    gradeNumber: z.coerce.number().int().min(1).max(12).nullable().optional(),
     status: z.enum(ContentStatus).optional(),
   })
   .strict();
@@ -47,7 +47,7 @@ export const UpdateLibraryItemSchema = z
     categoryId: positiveId.optional(),
     title: title.optional(),
     description,
-    gradeNumber: z.coerce.number().int().min(1).max(12).optional(),
+    gradeNumber: z.coerce.number().int().min(1).max(12).nullable().optional(),
     status: z.enum(ContentStatus).optional(),
   })
   .strict();

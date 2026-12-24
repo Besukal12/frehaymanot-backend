@@ -1,5 +1,4 @@
 import type { Request, Response } from "express";
-import { Prisma } from "../../generated/prisma/client.js";
 import {
   ContentStatus,
   DepartmentRole,
@@ -10,11 +9,18 @@ import {
   BadRequestError,
   ConflictError,
   NotFoundError,
+  ServiceUnavailableError,
   UnauthorizedError,
 } from "../../core/CustomError.js";
 import { prisma } from "../../config/prisma.js";
+import {
+  createLibraryPdfDownloadUrl,
+  deleteLibraryPdf,
+  isR2LibraryPdfKey,
+  LIBRARY_DOWNLOAD_URL_TTL_SECONDS,
+  uploadLibraryPdf,
+} from "../../config/r2.js";
 import { validationError } from "../auth/auth.service.js";
-import { uploadToCloudinary } from "../../middleware/uploadToCloudinary.js";
 import {
   CreateLibraryCategorySchema,
   CreateLibraryItemSchema,
@@ -25,6 +31,15 @@ import {
   UpdateLibraryCategorySchema,
   UpdateLibraryItemSchema,
 } from "./library.schema.js";
+
+function hasPrismaErrorCode(error: unknown, code: string): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === code
+  );
+}
 
 async function canManageLibrary(req: Request): Promise<boolean> {
   if (!req.auth) return false;
@@ -119,10 +134,7 @@ export async function UpdateLibraryCategory(req: Request, res: Response) {
     });
     res.status(200).json(category);
   } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2025"
-    ) {
+    if (hasPrismaErrorCode(error, "P2025")) {
       throw new NotFoundError("Library category not found.");
     }
     throw error;
@@ -135,7 +147,6 @@ const libraryItemSelect = {
   title: true,
   description: true,
   gradeNumber: true,
-  pdfUrl: true,
   status: true,
   uploadedById: true,
   createdAt: true,
@@ -209,6 +220,49 @@ export async function GetLibraryItem(req: Request, res: Response) {
   res.status(200).json(item);
 }
 
+export async function DownloadLibraryItem(req: Request, res: Response) {
+  const parsedId = LibraryItemIdSchema.safeParse(req.params.id);
+  if (!parsedId.success) throw validationError(parsedId.error.issues);
+
+  const canManage = await canManageLibrary(req);
+  const item = await prisma.digitalLibraryItem.findFirst({
+    where: {
+      id: parsedId.data,
+      ...(canManage
+        ? {}
+        : {
+            status: ContentStatus.PUBLISHED,
+            category: { isActive: true },
+          }),
+    },
+    select: {
+      title: true,
+      pdfUrl: true,
+      pdfStorageKey: true,
+    },
+  });
+  if (!item) throw new NotFoundError("Published library item not found.");
+
+  let downloadUrl: string;
+  let expiresInSeconds: number | null;
+  if (isR2LibraryPdfKey(item.pdfStorageKey)) {
+    downloadUrl = await createLibraryPdfDownloadUrl(item.pdfStorageKey);
+    expiresInSeconds = LIBRARY_DOWNLOAD_URL_TTL_SECONDS;
+  } else if (item.pdfUrl) {
+    downloadUrl = item.pdfUrl;
+    expiresInSeconds = null;
+  } else {
+    throw new ServiceUnavailableError("The PDF file is not available.");
+  }
+
+  res.set("Cache-Control", "no-store");
+  res.status(200).json({
+    title: item.title,
+    downloadUrl,
+    expiresInSeconds,
+  });
+}
+
 export async function CreateLibraryItem(req: Request, res: Response) {
   if (!req.file) throw new BadRequestError("A PDF file is required.");
   if (
@@ -226,21 +280,25 @@ export async function CreateLibraryItem(req: Request, res: Response) {
   });
   if (!category) throw new NotFoundError("Active library category not found.");
 
-  const uploaded = await uploadToCloudinary(
-    req.file.buffer,
-    req.file.mimetype,
-    { filename: req.file.originalname },
-  );
-  const item = await prisma.digitalLibraryItem.create({
-    data: {
-      ...parsed.data,
-      status: parsed.data.status ?? ContentStatus.DRAFT,
-      pdfUrl: uploaded.secure_url,
-      pdfStorageKey: uploaded.public_id,
-      uploadedById: getActorId(req),
-    },
-    select: libraryItemSelect,
-  });
+  const pdfStorageKey = await uploadLibraryPdf(req.file.buffer);
+  const item = await (async () => {
+    try {
+      return await prisma.digitalLibraryItem.create({
+        data: {
+          ...parsed.data,
+          gradeNumber: parsed.data.gradeNumber ?? null,
+          status: parsed.data.status ?? ContentStatus.DRAFT,
+          pdfUrl: null,
+          pdfStorageKey,
+          uploadedById: getActorId(req),
+        },
+        select: libraryItemSelect,
+      });
+    } catch (error) {
+      await deleteLibraryPdf(pdfStorageKey);
+      throw error;
+    }
+  })();
 
   res.status(201).json(item);
 }
@@ -273,56 +331,71 @@ export async function UpdateLibraryItem(req: Request, res: Response) {
     if (!category) throw new NotFoundError("Active library category not found.");
   }
 
-  const replacement = req.file
-    ? await uploadToCloudinary(req.file.buffer, req.file.mimetype, {
-        filename: req.file.originalname,
-      })
+  const existing = await prisma.digitalLibraryItem.findUnique({
+    where: { id: parsedId.data },
+    select: { pdfStorageKey: true },
+  });
+  if (!existing) throw new NotFoundError("Library item not found.");
+
+  const replacementKey = req.file
+    ? await uploadLibraryPdf(req.file.buffer)
     : undefined;
 
-  try {
-    const item = await prisma.digitalLibraryItem.update({
-      where: { id: parsedId.data },
-      data: {
-        ...parsed.data,
-        ...(replacement
-          ? {
-              pdfUrl: replacement.secure_url,
-              pdfStorageKey: replacement.public_id,
-            }
-          : {}),
-      },
-      select: libraryItemSelect,
-    });
-    res.status(200).json(item);
-  } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2025"
-    ) {
-      throw new NotFoundError("Library item not found.");
+  const item = await (async () => {
+    try {
+      return await prisma.digitalLibraryItem.update({
+        where: { id: parsedId.data },
+        data: {
+          ...parsed.data,
+          ...(replacementKey
+            ? {
+                pdfUrl: null,
+                pdfStorageKey: replacementKey,
+              }
+            : {}),
+        },
+        select: libraryItemSelect,
+      });
+    } catch (error) {
+      if (replacementKey) await deleteLibraryPdf(replacementKey);
+      if (hasPrismaErrorCode(error, "P2025")) {
+        throw new NotFoundError("Library item not found.");
+      }
+      throw error;
     }
-    throw error;
+  })();
+
+  if (
+    replacementKey &&
+    isR2LibraryPdfKey(existing.pdfStorageKey) &&
+    existing.pdfStorageKey !== replacementKey
+  ) {
+    await deleteLibraryPdf(existing.pdfStorageKey);
   }
+  res.status(200).json(item);
 }
 
 export async function DeleteLibraryItem(req: Request, res: Response) {
   const parsedId = LibraryItemIdSchema.safeParse(req.params.id);
   if (!parsedId.success) throw validationError(parsedId.error.issues);
 
+  const existing = await prisma.digitalLibraryItem.findUnique({
+    where: { id: parsedId.data },
+    select: { pdfStorageKey: true },
+  });
+  if (!existing) throw new NotFoundError("Library item not found.");
+
   try {
     await prisma.digitalLibraryItem.delete({ where: { id: parsedId.data } });
+    if (isR2LibraryPdfKey(existing.pdfStorageKey)) {
+      await deleteLibraryPdf(existing.pdfStorageKey);
+    }
     res.status(200).json({ message: "Library item deleted successfully." });
   } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2025"
-    ) {
+    if (hasPrismaErrorCode(error, "P2025")) {
       throw new NotFoundError("Library item not found.");
     }
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2003"
-    ) {
+    if (hasPrismaErrorCode(error, "P2003")) {
       throw new ConflictError("Cannot delete a library item in use.");
     }
     throw error;
