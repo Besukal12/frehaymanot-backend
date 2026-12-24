@@ -446,15 +446,27 @@ model Announcement {
   status          ContentStatus        @default(DRAFT)
   publishedAt     DateTime?
   createdById     String
-  imageUrl        String?
-  imageStorageKey String?
   createdAt       DateTime             @default(now())
   updatedAt       DateTime             @updatedAt
 
-  createdBy User @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdBy User                  @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  images    AnnouncementImage[]
 
   @@index([status, publishedAt])
   @@index([audience])
+}
+
+model AnnouncementImage {
+  id              Int      @id @default(autoincrement())
+  announcementId  Int
+  imageUrl        String
+  imageStorageKey String
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Restrict)
+
+  @@index([announcementId, sortOrder])
 }
 
 model Event {

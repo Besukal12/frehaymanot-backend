@@ -34,7 +34,9 @@ const checkFileFilter = (
   callback: FileFilterCallback,
 ) => {
   if (
-    (file.fieldname === "thumbnail" || file.fieldname === "image") &&
+    (file.fieldname === "thumbnail" ||
+      file.fieldname === "image" ||
+      file.fieldname === "images") &&
     (allowedImageTypes.includes(file.mimetype) ||
       file.mimetype === genericBinaryType)
   ) {
@@ -52,14 +54,18 @@ const checkFileFilter = (
   );
 };
 
-const upload = multer({
-  storage,
-  fileFilter: checkFileFilter,
-  limits: {
-    fileSize: MAX_FILE_SIZE,
-    files: 2,
-  },
-});
+const createUploader = (maxFiles: number) =>
+  multer({
+    storage,
+    fileFilter: checkFileFilter,
+    limits: {
+      fileSize: MAX_FILE_SIZE,
+      files: maxFiles,
+    },
+  });
+
+const upload = createUploader(2);
+export const announcementImageUpload = createUploader(5).array("images", 5);
 
 function looksLikePdf(buffer: Buffer): boolean {
   return buffer.length >= 4 && buffer.subarray(0, 4).equals(PDF_MAGIC);
