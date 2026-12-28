@@ -38,27 +38,27 @@ const mezmurAdmin = [
   ),
 ];
 
-mezmurRouter.get("/mezmur-categories", ListCategories);
-mezmurRouter.post("/mezmur-categories", ...mezmurAccess, CreateCategory);
-mezmurRouter.patch("/mezmur-categories/:id", ...mezmurAccess, UpdateCategory);
-mezmurRouter.delete("/mezmur-categories/:id", ...mezmurAdmin, DeleteCategory);
+mezmurRouter.get("/categories", ListCategories);
+mezmurRouter.post("/categories", ...mezmurAccess, CreateCategory);
+mezmurRouter.patch("/categories/:id", ...mezmurAccess, UpdateCategory);
+mezmurRouter.delete("/categories/:id", ...mezmurAdmin, DeleteCategory);
 
-mezmurRouter.post("/mezmur-subcategories", ...mezmurAccess, CreateSubCategory);
+mezmurRouter.post("/subcategories", ...mezmurAccess, CreateSubCategory);
 mezmurRouter.patch(
-  "/mezmur-subcategories/:id",
+  "/subcategories/:id",
   ...mezmurAccess,
   UpdateSubCategory,
 );
 mezmurRouter.delete(
-  "/mezmur-subcategories/:id",
+  "/subcategories/:id",
   ...mezmurAdmin,
   DeleteSubCategory,
 );
 
-mezmurRouter.get("/mezmurs", ListMezmurs);
-mezmurRouter.get("/mezmurs/:id", GetMezmur);
-mezmurRouter.post("/mezmurs", ...mezmurAccess, CreateMezmur);
-mezmurRouter.patch("/mezmurs/:id", ...mezmurAccess, UpdateMezmur);
-mezmurRouter.delete("/mezmurs/:id", ...mezmurAdmin, DeleteMezmur);
+mezmurRouter.get("/", ListMezmurs);
+mezmurRouter.get("/:id", GetMezmur);
+mezmurRouter.post("/", ...mezmurAccess, CreateMezmur);
+mezmurRouter.patch("/:id", ...mezmurAccess, UpdateMezmur);
+mezmurRouter.delete("/:id", ...mezmurAdmin, DeleteMezmur);
 
 export default mezmurRouter;

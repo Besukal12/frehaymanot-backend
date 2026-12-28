@@ -26,36 +26,36 @@ const dutyAdminAccess = [
   ),
 ];
 
-router.post("/duties", ...dutyAdminAccess, CreateDuty);
-router.get("/duties", ...dutyAdminAccess, ListDuties);
-router.get("/duties/:id", ...dutyAdminAccess, GetDuty);
+router.post("/", ...dutyAdminAccess, CreateDuty);
+router.get("/", ...dutyAdminAccess, ListDuties);
+router.get("/:id", ...dutyAdminAccess, GetDuty);
 router.post(
-  "/duties/:id/calculate-eligibility",
+  "/:id/calculate-eligibility",
   ...dutyAdminAccess,
   CalculateDutyEligibility,
 );
 router.get(
-  "/duties/:id/eligibility",
+  "/:id/eligibility",
   ...dutyAdminAccess,
   GetDutyEligibility,
 );
 router.post(
-  "/duties/:id/students/:studentId/exclude",
+  "/:id/students/:studentId/exclude",
   ...dutyAdminAccess,
   ExcludeDutyStudent,
 );
 router.post(
-  "/duties/:id/assignments",
+  "/:id/assignments",
   ...dutyAdminAccess,
   AssignDutyStudents,
 );
 router.post(
-  "/duties/:id/assignments/:assignmentId/cancel",
+  "/:id/assignments/:assignmentId/cancel",
   ...dutyAdminAccess,
   CancelDutyAssignment,
 );
 router.post(
-  "/duties/:id/assignments/:assignmentId/complete",
+  "/:id/assignments/:assignmentId/complete",
   ...dutyAdminAccess,
   CompleteDutyAssignment,
 );

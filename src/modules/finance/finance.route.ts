@@ -35,16 +35,16 @@ const financeAdminAccess = [
   ),
 ];
 
-router.get("/finance/eligible-students", ...financeAccess, EligibleStudents);
-router.get("/finance/obligations", ...financeAccess, ListObligations);
-router.post("/finance/obligations/generate", ...financeAccess, GenerateObligations);
-router.get("/finance/students/:studentId/balance", ...financeAccess, GetBalance);
-router.get("/finance/students/:studentId/history", ...financeAccess, PaymentHistory);
-router.post("/finance/payments", ...financeAccess, RecordPayment);
-router.get("/finance/payments/:id", ...financeAccess, GetPayment);
-router.patch("/finance/payments/:id", ...financeAdminAccess, CorrectPayment);
-router.post("/finance/payments/:id/reverse", ...financeAdminAccess, ReversePayment);
-router.post("/finance/payments/:id/reassign", ...financeAdminAccess, ReassignPayment);
-router.get("/finance/reports/monthly", ...financeAccess, MonthlyReport);
+router.get("/eligible-students", ...financeAccess, EligibleStudents);
+router.get("/obligations", ...financeAccess, ListObligations);
+router.post("/obligations/generate", ...financeAccess, GenerateObligations);
+router.get("/students/:studentId/balance", ...financeAccess, GetBalance);
+router.get("/students/:studentId/history", ...financeAccess, PaymentHistory);
+router.post("/payments", ...financeAccess, RecordPayment);
+router.get("/payments/:id", ...financeAccess, GetPayment);
+router.patch("/payments/:id", ...financeAdminAccess, CorrectPayment);
+router.post("/payments/:id/reverse", ...financeAdminAccess, ReversePayment);
+router.post("/payments/:id/reassign", ...financeAdminAccess, ReassignPayment);
+router.get("/reports/monthly", ...financeAccess, MonthlyReport);
 
 export default router;

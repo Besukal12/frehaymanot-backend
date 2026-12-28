@@ -21,13 +21,13 @@ app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/departments", departmentRouter);
 app.use("/api/v1/students", studentsRouter);
 app.use("/api/v1", courseRouter);
-app.use("/api/v1", mezmurRouter);
+app.use("/api/v1/mezmurs", mezmurRouter);
 app.use("/api/v1/library", libraryRouter);
 app.use("/api/v1/announcements", announcementsRouter);
-app.use("/api/v1", attendanceRouter);
-app.use("/api/v1", dutiesRouter);
-app.use("/api/v1", eventsRouter);
-app.use("/api/v1", financeRouter);
+app.use("/api/v1/attendance", attendanceRouter);
+app.use("/api/v1/duties", dutiesRouter);
+app.use("/api/v1/events", eventsRouter);
+app.use("/api/v1/finance", financeRouter);
 
 app.get("/api/v1/health", (_req, res) => {
   res.status(200).json({ status: "ok", version: "v1" });

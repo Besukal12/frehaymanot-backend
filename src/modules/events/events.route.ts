@@ -23,11 +23,11 @@ const access = [
   ),
 ];
 
-router.get("/events", requireAuth, ListEvents);
-router.get("/events/:id", requireAuth, GetEvent);
-router.post("/events", ...access, CreateEvent);
-router.patch("/events/:id", ...access, UpdateEvent);
-router.post("/events/:id/publish", ...access, PublishEvent);
-router.post("/events/:id/archive", ...access, ArchiveEvent);
+router.get("/", requireAuth, ListEvents);
+router.get("/:id", requireAuth, GetEvent);
+router.post("/", ...access, CreateEvent);
+router.patch("/:id", ...access, UpdateEvent);
+router.post("/:id/publish", ...access, PublishEvent);
+router.post("/:id/archive", ...access, ArchiveEvent);
 
 export default router;
