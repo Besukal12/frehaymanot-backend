@@ -90,6 +90,23 @@ export function gregorianToEthiopian(value: Date): EthiopianDate {
   };
 }
 
+export function ethiopianToday(now = new Date()): EthiopianDate {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Addis_Ababa",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const values = new Map(parts.map((part) => [part.type, part.value]));
+  const year = Number(values.get("year"));
+  const month = Number(values.get("month"));
+  const day = Number(values.get("day"));
+  if (!year || !month || !day) {
+    throw new Error("Could not determine today's Addis Ababa calendar date.");
+  }
+  return gregorianToEthiopian(new Date(Date.UTC(year, month - 1, day)));
+}
+
 export function ethiopianMonthRange(
   year: number,
   month: number,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  CreateMonthlyExemptionSchema,
   GenerateObligationsSchema,
   RecordPaymentSchema,
 } from "../../src/modules/finance/finance.schema.js";
@@ -10,7 +11,23 @@ describe("Finance input validation", () => {
       GenerateObligationsSchema.safeParse({ year: 2019, month: 12 }).success,
     ).toBe(true);
     expect(
-      GenerateObligationsSchema.safeParse({ year: 2019, month: 14 }).success,
+      GenerateObligationsSchema.safeParse({ year: 2019, month: 13 }).success,
+    ).toBe(false);
+  });
+
+  it("requires a reason and a regular Ethiopian month for exemptions", () => {
+    const exemption = {
+      studentId: "9f1fb049-ace3-4f4f-9f2d-2fb9fce9587b",
+      year: 2019,
+      month: 12,
+      reason: "Approved in person by the admin",
+    };
+    expect(CreateMonthlyExemptionSchema.safeParse(exemption).success).toBe(true);
+    expect(
+      CreateMonthlyExemptionSchema.safeParse({ ...exemption, month: 13 }).success,
+    ).toBe(false);
+    expect(
+      CreateMonthlyExemptionSchema.safeParse({ ...exemption, reason: "ok" }).success,
     ).toBe(false);
   });
 

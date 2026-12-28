@@ -2,7 +2,6 @@ generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
 }
-
 datasource db {
   provider = "postgresql"
 }
@@ -103,6 +102,7 @@ enum ObligationStatus {
   OPEN
   PARTIALLY_PAID
   PAID
+  EXEMPT
 }
 
 enum PaymentStatus {
@@ -166,23 +166,24 @@ model User {
   refreshTokens  RefreshToken[]
   auditLogs      AuditLog[]
 
-  rolesCreated            UserDepartmentRole[]      @relation("RoleCreator")
-  enrollmentsAssigned     ClassEnrollment[]
-  permissionsAssigned     StudentPermission[]
-  sessionsCreated         LearningSession[]
-  attendanceMarked        AttendanceRecord[]        @relation("AttendanceMarker")
-  attendanceUpdated       AttendanceRecord[]        @relation("AttendanceUpdater")
-  mezmursCreated          Mezmur[]
-  libraryItemsUploaded    DigitalLibraryItem[]
-  announcementsCreated    Announcement[]
-  eventsCreated           Event[]
-  paymentsRecorded        Payment[]                 @relation("PaymentRecorder")
-  paymentsReversed        Payment[]                 @relation("PaymentReverser")
-  dutiesCreated           Duty[]
-  dutyEligibilityExcluded DutyEligibilityDecision[] @relation("DutyExcluder")
-  dutiesAssigned          DutyAssignment[]          @relation("DutyAssigner")
-  dutiesCancelled         DutyAssignment[]          @relation("DutyCanceller")
-  dutyMezmursAssigned     DutyMezmurAssignment[]    @relation("DutyMezmurAssigner")
+  rolesCreated              UserDepartmentRole[]      @relation("RoleCreator")
+  enrollmentsAssigned       ClassEnrollment[]
+  permissionsAssigned       StudentPermission[]
+  sessionsCreated           LearningSession[]
+  attendanceMarked          AttendanceRecord[]        @relation("AttendanceMarker")
+  attendanceUpdated         AttendanceRecord[]        @relation("AttendanceUpdater")
+  mezmursCreated            Mezmur[]
+  libraryItemsUploaded      DigitalLibraryItem[]
+  announcementsCreated      Announcement[]
+  eventsCreated             Event[]
+  paymentsRecorded          Payment[]                 @relation("PaymentRecorder")
+  paymentsReversed          Payment[]                 @relation("PaymentReverser")
+  dutiesCreated             Duty[]
+  dutyEligibilityExcluded   DutyEligibilityDecision[] @relation("DutyExcluder")
+  dutiesAssigned            DutyAssignment[]          @relation("DutyAssigner")
+  dutiesCancelled           DutyAssignment[]          @relation("DutyCanceller")
+  dutyMezmursAssigned       DutyMezmurAssignment[]    @relation("DutyMezmurAssigner")
+  paymentExemptionsApproved MonthlyPaymentExemption[] @relation("PaymentExemptionApprover")
 
   @@index([phone])
 }
@@ -208,14 +209,15 @@ model Student {
   createdAt              DateTime             @default(now())
   updatedAt              DateTime             @updatedAt
 
-  user            User                      @relation(fields: [userId], references: [id], onDelete: Restrict)
-  enrollments     ClassEnrollment[]
-  permissions     StudentPermission[]
-  attendance      AttendanceRecord[]
-  obligations     MonthlyObligation[]
-  payments        Payment[]
-  dutyEligibility DutyEligibilityDecision[]
-  dutyAssignments DutyAssignment[]
+  user              User                      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  enrollments       ClassEnrollment[]
+  permissions       StudentPermission[]
+  attendance        AttendanceRecord[]
+  obligations       MonthlyObligation[]
+  payments          Payment[]
+  dutyEligibility   DutyEligibilityDecision[]
+  dutyAssignments   DutyAssignment[]
+  paymentExemptions MonthlyPaymentExemption[]
 
   @@index([fullName])
   @@index([membershipStatus])
@@ -532,12 +534,15 @@ model MonthlyObligation {
   ethiopianMonth Int // 1-12 (Pagume counts under Nehase)
   amountDue      Decimal          @db.Decimal(10, 2)
   feeSnapshot    Decimal          @db.Decimal(10, 2)
+  lateFee        Decimal          @default(0) @db.Decimal(10, 2)
   status         ObligationStatus @default(OPEN)
+  exemptionId    String?          @unique
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 
-  student     Student             @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  student     Student                  @relation(fields: [studentId], references: [id], onDelete: Restrict)
   allocations PaymentAllocation[]
+  exemption   MonthlyPaymentExemption? @relation(fields: [exemptionId], references: [id], onDelete: Restrict)
 
   @@unique([studentId, ethiopianYear, ethiopianMonth])
   @@index([status])
@@ -582,6 +587,23 @@ model PaymentAllocation {
   @@index([obligationId])
 }
 
+model MonthlyPaymentExemption {
+  id             String   @id @default(uuid())
+  studentId      String
+  ethiopianYear  Int
+  ethiopianMonth Int
+  reason         String   @db.Text
+  approvedById   String
+  approvedAt     DateTime @default(now())
+
+  student    Student            @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  approvedBy User               @relation("PaymentExemptionApprover", fields: [approvedById], references: [id], onDelete: Restrict)
+  obligation MonthlyObligation?
+
+  @@unique([studentId, ethiopianYear, ethiopianMonth])
+  @@index([ethiopianYear, ethiopianMonth])
+}
+
 model Duty {
   id                      String     @id @default(uuid())
   title                   String
@@ -623,25 +645,27 @@ model Duty {
 }
 
 model DutyEligibilityDecision {
-  id                  String                 @id @default(uuid())
-  dutyId              String
-  studentId           String
-  courseAttendedCount Int                    @default(0)
-  coursePresentCount  Int                    @default(0)
-  courseLateCount     Int                    @default(0)
-  courseExcusedCount  Int                    @default(0)
-  courseAbsentCount   Int                    @default(0)
-  mezmurAttendedCount Int                    @default(0)
-  mezmurPresentCount  Int                    @default(0)
-  mezmurLateCount     Int                    @default(0)
-  mezmurExcusedCount  Int                    @default(0)
-  mezmurAbsentCount   Int                    @default(0)
-  eligible            Boolean
-  excludedByAdmin     Boolean                @default(false)
-  exclusionCategory   DutyExclusionCategory?
-  exclusionReason     String?
-  excludedById        String?
-  decidedAt           DateTime               @default(now())
+  id                    String                 @id @default(uuid())
+  dutyId                String
+  studentId             String
+  courseAttendedCount   Int                    @default(0)
+  coursePresentCount    Int                    @default(0)
+  courseLateCount       Int                    @default(0)
+  courseExcusedCount    Int                    @default(0)
+  courseAbsentCount     Int                    @default(0)
+  mezmurAttendedCount   Int                    @default(0)
+  mezmurPresentCount    Int                    @default(0)
+  mezmurLateCount       Int                    @default(0)
+  mezmurExcusedCount    Int                    @default(0)
+  mezmurAbsentCount     Int                    @default(0)
+  paymentEligible       Boolean                @default(true)
+  unpaidObligationCount Int                    @default(0)
+  eligible              Boolean
+  excludedByAdmin       Boolean                @default(false)
+  exclusionCategory     DutyExclusionCategory?
+  exclusionReason       String?
+  excludedById          String?
+  decidedAt             DateTime               @default(now())
 
   duty       Duty    @relation(fields: [dutyId], references: [id], onDelete: Cascade)
   student    Student @relation(fields: [studentId], references: [id], onDelete: Restrict)

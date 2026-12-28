@@ -7,6 +7,7 @@ import {
   DutyStatus,
   DutyType,
   EnrollmentStatus,
+  ObligationStatus,
   SessionStatus,
   UserStatus,
 } from "../../generated/prisma/enums.js";
@@ -17,6 +18,10 @@ import {
   UnauthorizedError,
 } from "../../core/CustomError.js";
 import Logger from "../../core/Logger.js";
+import {
+  listStudentsWithUnsettledObligations,
+  refreshObligationsInTransaction,
+} from "../finance/finance.service.js";
 
 type AttendanceRequirement = {
   classIds: number[];
@@ -230,6 +235,8 @@ export async function calculateEligibility(dutyId: string) {
   const mezmurCounts = mezmurRequirement
     ? await calculateTrack(candidateIds, mezmurRequirement)
     : undefined;
+  const unsettledObligations =
+    await listStudentsWithUnsettledObligations(candidateIds);
 
   const decisions = [];
   for (const studentId of candidateIds) {
@@ -241,7 +248,8 @@ export async function calculateEligibility(dutyId: string) {
     };
     const eligible =
       (!courseRequirement || course.attended >= courseRequirement.minimumAttendance) &&
-      (!mezmurRequirement || mezmur.attended >= mezmurRequirement.minimumAttendance);
+      (!mezmurRequirement || mezmur.attended >= mezmurRequirement.minimumAttendance) &&
+      !unsettledObligations.has(studentId);
 
     decisions.push(prisma.dutyEligibilityDecision.upsert({
       where: { dutyId_studentId: { dutyId, studentId } },
@@ -256,6 +264,8 @@ export async function calculateEligibility(dutyId: string) {
         mezmurLateCount: mezmur.late,
         mezmurExcusedCount: mezmur.excused,
         mezmurAbsentCount: mezmur.absent,
+        paymentEligible: !unsettledObligations.has(studentId),
+        unpaidObligationCount: unsettledObligations.get(studentId) ?? 0,
         eligible,
         decidedAt: new Date(),
       },
@@ -272,6 +282,8 @@ export async function calculateEligibility(dutyId: string) {
         mezmurLateCount: mezmur.late,
         mezmurExcusedCount: mezmur.excused,
         mezmurAbsentCount: mezmur.absent,
+        paymentEligible: !unsettledObligations.has(studentId),
+        unpaidObligationCount: unsettledObligations.get(studentId) ?? 0,
         eligible,
       },
     }));
@@ -371,6 +383,21 @@ export async function assignStudents(
   }
 
   const result = await prisma.$transaction(async (tx) => {
+    await refreshObligationsInTransaction(tx, studentIds, new Date());
+    const outstanding = await tx.monthlyObligation.count({
+      where: {
+        studentId: { in: studentIds },
+        status: {
+          in: [ObligationStatus.OPEN, ObligationStatus.PARTIALLY_PAID],
+        },
+      },
+    });
+    if (outstanding > 0) {
+      throw new BadRequestError(
+        "Students with unpaid monthly obligations cannot be assigned to this duty.",
+      );
+    }
+
     const assignments = [];
     for (const studentId of studentIds) {
       const assignment = await tx.dutyAssignment.upsert({

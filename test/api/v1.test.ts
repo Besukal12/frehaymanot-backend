@@ -20,8 +20,11 @@ describe("V1 API contract", () => {
     ["sessions", "GET", "/api/v1/sessions"],
     ["attendance report", "GET", "/api/v1/attendance/reports/absences"],
     ["duties", "GET", "/api/v1/duties"],
+    ["duty class options", "GET", "/api/v1/duties/config/classes"],
     ["events", "GET", "/api/v1/events"],
     ["finance", "GET", "/api/v1/finance/obligations"],
+    ["finance exemption list", "GET", "/api/v1/finance/exemptions"],
+    ["finance exemption approval", "POST", "/api/v1/finance/exemptions"],
   ])("mounts the %s route and requires authentication", async (_label, method, url) => {
     const response =
       method === "GET"

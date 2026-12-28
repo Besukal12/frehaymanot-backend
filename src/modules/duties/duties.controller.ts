@@ -32,6 +32,15 @@ export async function CreateDuty(req: Request, res: Response) {
   res.status(201).json(duty);
 }
 
+export async function ListDutyClasses(_req: Request, res: Response) {
+  const classes = await prisma.class.findMany({
+    where: { isActive: true },
+    select: { id: true, name: true, type: true },
+    orderBy: [{ type: "asc" }, { name: "asc" }],
+  });
+  res.status(200).json({ items: classes });
+}
+
 export async function CalculateDutyEligibility(req: Request, res: Response) {
   const items = await service.calculateEligibility(singleParam(req, "id"));
   res.status(200).json({ items });

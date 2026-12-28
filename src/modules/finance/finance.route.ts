@@ -6,6 +6,7 @@ import {
 } from "../../middleware/auth.middleware.js";
 import {
   CorrectPayment,
+  CreateMonthlyExemption,
   EligibleStudents,
   GenerateObligations,
   GetBalance,
@@ -16,6 +17,7 @@ import {
   ReversePayment,
   MonthlyReport,
   ReassignPayment,
+  ListMonthlyExemptions,
 } from "./finance.controller.js";
 
 const router = Router();
@@ -38,6 +40,8 @@ const financeAdminAccess = [
 router.get("/eligible-students", ...financeAccess, EligibleStudents);
 router.get("/obligations", ...financeAccess, ListObligations);
 router.post("/obligations/generate", ...financeAccess, GenerateObligations);
+router.get("/exemptions", ...financeAccess, ListMonthlyExemptions);
+router.post("/exemptions", ...financeAdminAccess, CreateMonthlyExemption);
 router.get("/students/:studentId/balance", ...financeAccess, GetBalance);
 router.get("/students/:studentId/history", ...financeAccess, PaymentHistory);
 router.post("/payments", ...financeAccess, RecordPayment);

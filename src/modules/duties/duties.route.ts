@@ -13,6 +13,7 @@ import {
   ExcludeDutyStudent,
   GetDuty,
   GetDutyEligibility,
+  ListDutyClasses,
   ListDuties,
   MyDuties,
 } from "./duties.controller.js";
@@ -27,6 +28,7 @@ const dutyAdminAccess = [
 ];
 
 router.post("/", ...dutyAdminAccess, CreateDuty);
+router.get("/config/classes", ...dutyAdminAccess, ListDutyClasses);
 router.get("/", ...dutyAdminAccess, ListDuties);
 router.get("/:id", ...dutyAdminAccess, GetDuty);
 router.post(
