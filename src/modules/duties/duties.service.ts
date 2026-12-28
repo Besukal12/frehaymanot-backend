@@ -117,13 +117,21 @@ export async function createDuty(actorId: string, input: CreateDutyInput) {
   const dutyDate = ethiopianToGregorian(input.dutyDate);
   const courseClassIds = input.course?.classIds ?? [];
   const mezmurClassIds = input.mezmur?.classIds ?? [];
-  for (const classId of [...courseClassIds, ...mezmurClassIds]) {
-    const exists = await prisma.class.findUnique({
-      where: { id: classId },
-      select: { id: true, isActive: true },
-    });
-    if (!exists || !exists.isActive) {
-      throw new NotFoundError(`Class ${classId} was not found or is inactive.`);
+  const classes = await prisma.class.findMany({
+    where: { id: { in: [...courseClassIds, ...mezmurClassIds] } },
+    select: { id: true, type: true, isActive: true },
+  });
+  const classById = new Map(classes.map((classRecord) => [classRecord.id, classRecord]));
+  for (const classId of courseClassIds) {
+    const classRecord = classById.get(classId);
+    if (!classRecord || !classRecord.isActive || classRecord.type !== "COURSE") {
+      throw new NotFoundError(`Course class ${classId} was not found, inactive, or has the wrong type.`);
+    }
+  }
+  for (const classId of mezmurClassIds) {
+    const classRecord = classById.get(classId);
+    if (!classRecord || !classRecord.isActive || classRecord.type !== "MEZMUR") {
+      throw new NotFoundError(`Mezmur class ${classId} was not found, inactive, or has the wrong type.`);
     }
   }
 

@@ -31,7 +31,7 @@ app.use("/api/v1", courseRouter);
 app.use("/api/v1", mezmurRouter);
 app.use("/api/v1/library", libraryRouter);
 app.use("/api/v1/announcements", announcementsRouter);
-app.use("/api/v1/attendance", attendanceRouter);
+app.use("/api/v1", attendanceRouter);
 app.use("/api/v1", dutiesRouter);
 app.use("/api/v1", eventsRouter);
 app.use("/api/v1", financeRouter);

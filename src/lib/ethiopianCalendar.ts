@@ -37,6 +37,26 @@ export function isEthiopianLeapYear(year: number): boolean {
   return year % 4 === 3;
 }
 
+export function isValidEthiopianDate(value: EthiopianDate): boolean {
+  if (
+    !Number.isInteger(value.year) ||
+    !Number.isInteger(value.month) ||
+    !Number.isInteger(value.day) ||
+    value.year < 1 ||
+    value.month < 1 ||
+    value.month > 13
+  ) {
+    return false;
+  }
+  const maximumDay =
+    value.month === 13
+      ? isEthiopianLeapYear(value.year)
+        ? 6
+        : 5
+      : 30;
+  return value.day >= 1 && value.day <= maximumDay;
+}
+
 export function ethiopianToGregorian(value: EthiopianDate): Date {
   validateEthiopianDate(value);
   const converted = new EthDateTime(

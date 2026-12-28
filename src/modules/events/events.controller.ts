@@ -10,7 +10,7 @@ import {
   UnauthorizedError,
   ConflictError,
 } from "../../core/CustomError.js";
-import { CreateEventSchema } from "./events.schema.js";
+import { CreateEventSchema, UpdateEventSchema } from "./events.schema.js";
 import { singleParam } from "../../lib/expressParams.js";
 
 function parse<T>(schema: z.ZodType<T>, input: unknown): T {
@@ -88,7 +88,7 @@ export async function GetEvent(req: Request, res: Response) {
 export async function UpdateEvent(req: Request, res: Response) {
   const existing = await prisma.event.findUnique({ where: { id: Number(singleParam(req, "id")) } });
   if (!existing) throw new NotFoundError("Event not found.");
-  const data = parse(CreateEventSchema.partial(), req.body);
+  const data = parse(UpdateEventSchema, req.body);
   const startsAt = data.startsAt ? toDate(data.startsAt) : existing.startsAt;
   const endsAt = data.endsAt ? toDate(data.endsAt) : existing.endsAt;
   const visibleFrom = data.visibleFrom ? toDate(data.visibleFrom) : existing.visibleFrom;

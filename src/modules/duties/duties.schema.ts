@@ -1,17 +1,35 @@
 import { z } from "zod";
+import { isValidEthiopianDate } from "../../lib/ethiopianCalendar.js";
 
-export const EthiopianDateSchema = z.object({
-  year: z.number().int().min(1),
-  month: z.number().int().min(1).max(13),
-  day: z.number().int().min(1).max(30),
-});
+export const EthiopianDateSchema = z
+  .object({
+    year: z.number().int().min(1),
+    month: z.number().int().min(1).max(13),
+    day: z.number().int().min(1).max(30),
+  })
+  .refine(isValidEthiopianDate, {
+    message: "Invalid Ethiopian calendar date.",
+  });
 
-export const AttendanceRequirementSchema = z.object({
-  classIds: z.array(z.number().int().positive()).min(1),
-  startDate: EthiopianDateSchema,
-  endDate: EthiopianDateSchema,
-  minimumAttendance: z.number().int().min(1),
-});
+export const AttendanceRequirementSchema = z
+  .object({
+    classIds: z.array(z.number().int().positive()).min(1),
+    startDate: EthiopianDateSchema,
+    endDate: EthiopianDateSchema,
+    minimumAttendance: z.number().int().min(1),
+  })
+  .refine(
+    ({ startDate, endDate }) =>
+      startDate.year < endDate.year ||
+      (startDate.year === endDate.year &&
+        (startDate.month < endDate.month ||
+          (startDate.month === endDate.month &&
+            startDate.day <= endDate.day))),
+    {
+      message: "Attendance range end date must not precede its start date.",
+      path: ["endDate"],
+    },
+  );
 
 export const CreateDutySchema = z.object({
   title: z.string().trim().min(1).max(200),
@@ -26,6 +44,9 @@ export const CreateDutySchema = z.object({
   course: AttendanceRequirementSchema.optional(),
   mezmur: AttendanceRequirementSchema.optional(),
   capacity: z.number().int().positive().optional(),
+}).refine((data) => Boolean(data.course || data.mezmur), {
+  message: "At least one Course or Mezmur requirement is required.",
+  path: ["course"],
 });
 
 export const ExcludeDutyStudentSchema = z.object({

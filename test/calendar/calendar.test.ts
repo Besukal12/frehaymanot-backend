@@ -11,6 +11,7 @@ describe("Ethiopian calendar service", () => {
   it("converts an Ethiopian date to Gregorian and back", () => {
     const ethiopian = { year: 2017, month: 1, day: 1 };
     const gregorian = ethiopianToGregorian(ethiopian);
+    expect(gregorian.toISOString().slice(0, 10)).toBe("2024-09-11");
     expect(gregorianToEthiopian(gregorian)).toEqual(ethiopian);
   });
 
