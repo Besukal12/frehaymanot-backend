@@ -14,49 +14,30 @@ import courseRouter from "./modules/course/course.route.js";
 import mezmurRouter from "./modules/mezmur/mezmur.route.js";
 import libraryRouter from "./modules/library/library.route.js";
 import announcementsRouter from "./modules/announcements/announcements.route.js";
+import attendanceRouter from "./modules/attendance/attendance.route.js";
+import dutiesRouter from "./modules/duties/duties.route.js";
+import eventsRouter from "./modules/events/events.route.js";
+import financeRouter from "./modules/finance/finance.route.js";
 
 const app = express();
 
 app.use(cookieParser());
 app.use(express.json({ limit: "1mb" }));
 
-app.use("/api/auth", authRouter);
-app.use("/api/departments", departmentRouter);
-app.use("/api/students", studentsRouter);
-app.use("/api/courses", courseRouter)
-app.use("/api/mezmur", mezmurRouter)
-app.use("/api/v1", mezmurRouter)
-app.use("/api/v1", libraryRouter)
-app.use("/api/v1", announcementsRouter)
+app.use("/api/v1/auth", authRouter);
+app.use("/api/v1/departments", departmentRouter);
+app.use("/api/v1/students", studentsRouter);
+app.use("/api/v1", courseRouter);
+app.use("/api/v1", mezmurRouter);
+app.use("/api/v1/library", libraryRouter);
+app.use("/api/v1/announcements", announcementsRouter);
+app.use("/api/v1/attendance", attendanceRouter);
+app.use("/api/v1", dutiesRouter);
+app.use("/api/v1", eventsRouter);
+app.use("/api/v1", financeRouter);
 
-app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
-  if (err instanceof AppError) {
-    if (err.statusCode >= 500) {
-      Logger.error(
-        String(err.statusCode) +
-          " " +
-          req.method +
-          " " +
-          req.originalUrl +
-          ": " +
-          err.message,
-      );
-      if (err.stack) Logger.error(err.stack);
-    }
-    AppError.handle(err, res);
-    return;
-  }
-  if (
-    typeof err === "object" &&
-    err !== null &&
-    "type" in err &&
-    err.type === "entity.too.large"
-  ) {
-    AppError.handle(new PayloadTooLargeError(), res);
-    return;
-  }
-  Logger.error("Unhandled error " + req.method + " " + req.originalUrl, err);
-  AppError.handle(new InternalError(), res);
+app.get("/api/v1/health", (_req, res) => {
+  res.status(200).json({ status: "ok", version: "v1" });
 });
 
 export default app;

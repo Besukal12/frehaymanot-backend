@@ -110,6 +110,32 @@ enum PaymentStatus {
   REVERSED
 }
 
+enum DutyType {
+  MARRIAGE
+  NIGHT
+  MORNING
+  ADDITIONAL
+  OTHER_CHURCH
+}
+
+enum DutyStatus {
+  PLANNED
+  ASSIGNED
+  COMPLETED
+  CANCELLED
+}
+
+enum DutyAssignmentStatus {
+  ASSIGNED
+  COMPLETED
+  CANCELLED
+}
+
+enum DutyExclusionCategory {
+  HEALTH
+  BEHAVIOR
+}
+
 enum Gender {
   MALE
   FEMALE
@@ -140,18 +166,23 @@ model User {
   refreshTokens  RefreshToken[]
   auditLogs      AuditLog[]
 
-  rolesCreated         UserDepartmentRole[] @relation("RoleCreator")
-  enrollmentsAssigned  ClassEnrollment[]
-  permissionsAssigned  StudentPermission[]
-  sessionsCreated      LearningSession[]
-  attendanceMarked     AttendanceRecord[]   @relation("AttendanceMarker")
-  attendanceUpdated    AttendanceRecord[]   @relation("AttendanceUpdater")
-  mezmursCreated       Mezmur[]
-  libraryItemsUploaded DigitalLibraryItem[]
-  announcementsCreated Announcement[]
-  eventsCreated        Event[]
-  paymentsRecorded     Payment[]            @relation("PaymentRecorder")
-  paymentsReversed     Payment[]            @relation("PaymentReverser")
+  rolesCreated            UserDepartmentRole[]      @relation("RoleCreator")
+  enrollmentsAssigned     ClassEnrollment[]
+  permissionsAssigned     StudentPermission[]
+  sessionsCreated         LearningSession[]
+  attendanceMarked        AttendanceRecord[]        @relation("AttendanceMarker")
+  attendanceUpdated       AttendanceRecord[]        @relation("AttendanceUpdater")
+  mezmursCreated          Mezmur[]
+  libraryItemsUploaded    DigitalLibraryItem[]
+  announcementsCreated    Announcement[]
+  eventsCreated           Event[]
+  paymentsRecorded        Payment[]                 @relation("PaymentRecorder")
+  paymentsReversed        Payment[]                 @relation("PaymentReverser")
+  dutiesCreated           Duty[]
+  dutyEligibilityExcluded DutyEligibilityDecision[] @relation("DutyExcluder")
+  dutiesAssigned          DutyAssignment[]          @relation("DutyAssigner")
+  dutiesCancelled         DutyAssignment[]          @relation("DutyCanceller")
+  dutyMezmursAssigned     DutyMezmurAssignment[]    @relation("DutyMezmurAssigner")
 
   @@index([phone])
 }
@@ -177,12 +208,14 @@ model Student {
   createdAt              DateTime             @default(now())
   updatedAt              DateTime             @updatedAt
 
-  user        User                @relation(fields: [userId], references: [id], onDelete: Restrict)
-  enrollments ClassEnrollment[]
-  permissions StudentPermission[]
-  attendance  AttendanceRecord[]
-  obligations MonthlyObligation[]
-  payments    Payment[]
+  user            User                      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  enrollments     ClassEnrollment[]
+  permissions     StudentPermission[]
+  attendance      AttendanceRecord[]
+  obligations     MonthlyObligation[]
+  payments        Payment[]
+  dutyEligibility DutyEligibilityDecision[]
+  dutyAssignments DutyAssignment[]
 
   @@index([fullName])
   @@index([membershipStatus])
@@ -401,8 +434,9 @@ model Mezmur {
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
-  category  MezmurSubCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  createdBy User              @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  category        MezmurSubCategory      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  createdBy       User                   @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  dutyAssignments DutyMezmurAssignment[]
 
   @@index([categoryId, status])
   @@index([title])
@@ -438,18 +472,18 @@ model DigitalLibraryItem {
 }
 
 model Announcement {
-  id              Int                  @id @default(autoincrement())
-  title           String
-  body            String               @db.Text
-  audience        AnnouncementAudience
-  targetClassIds  Int[]
-  status          ContentStatus        @default(DRAFT)
-  publishedAt     DateTime?
-  createdById     String
-  createdAt       DateTime             @default(now())
-  updatedAt       DateTime             @updatedAt
+  id             Int                  @id @default(autoincrement())
+  title          String
+  body           String               @db.Text
+  audience       AnnouncementAudience
+  targetClassIds Int[]
+  status         ContentStatus        @default(DRAFT)
+  publishedAt    DateTime?
+  createdById    String
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
 
-  createdBy User                  @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdBy User                @relation(fields: [createdById], references: [id], onDelete: Restrict)
   images    AnnouncementImage[]
 
   @@index([status, publishedAt])
@@ -546,4 +580,113 @@ model PaymentAllocation {
 
   @@unique([paymentId, obligationId])
   @@index([obligationId])
+}
+
+model Duty {
+  id                      String     @id @default(uuid())
+  title                   String
+  type                    DutyType
+  dutyDateYear            Int
+  dutyDateMonth           Int
+  dutyDateDay             Int
+  dutyDate                DateTime   @db.Date
+  courseClassIds          Int[]      @default([])
+  courseStartYear         Int?
+  courseStartMonth        Int?
+  courseStartDay          Int?
+  courseEndYear           Int?
+  courseEndMonth          Int?
+  courseEndDay            Int?
+  courseMinimumAttendance Int?
+  mezmurClassIds          Int[]      @default([])
+  mezmurStartYear         Int?
+  mezmurStartMonth        Int?
+  mezmurStartDay          Int?
+  mezmurEndYear           Int?
+  mezmurEndMonth          Int?
+  mezmurEndDay            Int?
+  mezmurMinimumAttendance Int?
+  capacity                Int?
+  status                  DutyStatus @default(PLANNED)
+  createdById             String
+  createdAt               DateTime   @default(now())
+  updatedAt               DateTime   @updatedAt
+
+  createdBy         User                      @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  eligibility       DutyEligibilityDecision[]
+  assignments       DutyAssignment[]
+  mezmurAssignments DutyMezmurAssignment[]
+
+  @@index([dutyDate])
+  @@index([status])
+  @@index([type])
+}
+
+model DutyEligibilityDecision {
+  id                  String                 @id @default(uuid())
+  dutyId              String
+  studentId           String
+  courseAttendedCount Int                    @default(0)
+  coursePresentCount  Int                    @default(0)
+  courseLateCount     Int                    @default(0)
+  courseExcusedCount  Int                    @default(0)
+  courseAbsentCount   Int                    @default(0)
+  mezmurAttendedCount Int                    @default(0)
+  mezmurPresentCount  Int                    @default(0)
+  mezmurLateCount     Int                    @default(0)
+  mezmurExcusedCount  Int                    @default(0)
+  mezmurAbsentCount   Int                    @default(0)
+  eligible            Boolean
+  excludedByAdmin     Boolean                @default(false)
+  exclusionCategory   DutyExclusionCategory?
+  exclusionReason     String?
+  excludedById        String?
+  decidedAt           DateTime               @default(now())
+
+  duty       Duty    @relation(fields: [dutyId], references: [id], onDelete: Cascade)
+  student    Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  excludedBy User?   @relation("DutyExcluder", fields: [excludedById], references: [id], onDelete: Restrict)
+
+  @@unique([dutyId, studentId])
+  @@index([dutyId, eligible])
+}
+
+model DutyAssignment {
+  id                 String               @id @default(uuid())
+  dutyId             String
+  studentId          String
+  status             DutyAssignmentStatus @default(ASSIGNED)
+  assignedById       String
+  assignedAt         DateTime             @default(now())
+  cancelledById      String?
+  cancelledAt        DateTime?
+  cancellationReason String?
+  completedAt        DateTime?
+
+  duty        Duty                   @relation(fields: [dutyId], references: [id], onDelete: Cascade)
+  student     Student                @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  assignedBy  User                   @relation("DutyAssigner", fields: [assignedById], references: [id], onDelete: Restrict)
+  cancelledBy User?                  @relation("DutyCanceller", fields: [cancelledById], references: [id], onDelete: Restrict)
+  mezmurs     DutyMezmurAssignment[]
+
+  @@unique([dutyId, studentId])
+  @@index([studentId, status])
+  @@index([dutyId, status])
+}
+
+model DutyMezmurAssignment {
+  id           String   @id @default(uuid())
+  dutyId       String
+  mezmurId     Int
+  assignedById String
+  assignedAt   DateTime @default(now())
+
+  duty             Duty            @relation(fields: [dutyId], references: [id], onDelete: Cascade)
+  mezmur           Mezmur          @relation(fields: [mezmurId], references: [id], onDelete: Restrict)
+  assignedBy       User            @relation("DutyMezmurAssigner", fields: [assignedById], references: [id], onDelete: Restrict)
+  dutyAssignment   DutyAssignment? @relation(fields: [dutyAssignmentId], references: [id])
+  dutyAssignmentId String?
+
+  @@unique([dutyId, mezmurId])
+  @@index([mezmurId])
 }

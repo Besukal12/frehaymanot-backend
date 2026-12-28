@@ -67,32 +67,32 @@ function uploadImages(req: Request, res: Response, next: NextFunction): void {
   });
 }
 
-announcementsRouter.get("/announcements", requireAuth, ListAnnouncements);
-announcementsRouter.get("/announcements/:id", requireAuth, GetAnnouncement);
+announcementsRouter.get("/", requireAuth, ListAnnouncements);
+announcementsRouter.get("/:id", requireAuth, GetAnnouncement);
 announcementsRouter.post(
-  "/announcements",
+  "/",
   ...announcementAccess,
   uploadImages,
   CreateAnnouncement,
 );
 announcementsRouter.patch(
-  "/announcements/:id",
+  "/:id",
   ...announcementAccess,
   uploadImages,
   UpdateAnnouncement,
 );
 announcementsRouter.delete(
-  "/announcements/:id/images/:imageId",
+  "/:id/images/:imageId",
   ...announcementAccess,
   DeleteAnnouncementImage,
 );
 announcementsRouter.post(
-  "/announcements/:id/publish",
+  "/:id/publish",
   ...announcementAccess,
   PublishAnnouncement,
 );
 announcementsRouter.post(
-  "/announcements/:id/archive",
+  "/:id/archive",
   ...announcementAccess,
   ArchiveAnnouncement,
 );

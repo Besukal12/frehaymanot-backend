@@ -24,6 +24,8 @@ const envSchema = z.object({
   JWT_ACCESS_SECRET: z.string().min(32),
   JWT_REFRESH_SECRET: z.string().min(32),
   WEB_ORIGIN: z.url().optional(),
+  SCHOOL_LATITUDE: z.coerce.number().min(-90).max(90).optional(),
+  SCHOOL_LONGITUDE: z.coerce.number().min(-180).max(180).optional(),
 });
 
 export const env = envSchema.parse(process.env);

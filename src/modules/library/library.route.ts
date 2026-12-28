@@ -68,39 +68,39 @@ function uploadPdf(req: Request, res: Response, next: NextFunction): void {
   });
 }
 
-libraryRouter.get("/library/categories", requireAuth, ListLibraryCategories);
+libraryRouter.get("/categories", requireAuth, ListLibraryCategories);
 libraryRouter.post(
-  "/library/categories",
+  "/categories",
   ...educationAccess,
   CreateLibraryCategory,
 );
 libraryRouter.patch(
-  "/library/categories/:id",
+  "/categories/:id",
   ...educationAccess,
   UpdateLibraryCategory,
 );
 
-libraryRouter.get("/library/items", requireAuth, ListLibraryItems);
-libraryRouter.get("/library/items/:id", requireAuth, GetLibraryItem);
+libraryRouter.get("/items", requireAuth, ListLibraryItems);
+libraryRouter.get("/items/:id", requireAuth, GetLibraryItem);
 libraryRouter.get(
-  "/library/items/:id/download",
+  "/items/:id/download",
   requireAuth,
   DownloadLibraryItem,
 );
 libraryRouter.post(
-  "/library/items",
+  "/items",
   ...educationAccess,
   uploadPdf,
   CreateLibraryItem,
 );
 libraryRouter.patch(
-  "/library/items/:id",
+  "/items/:id",
   ...educationAccess,
   uploadPdf,
   UpdateLibraryItem,
 );
 libraryRouter.delete(
-  "/library/items/:id",
+  "/items/:id",
   ...educationAdmin,
   DeleteLibraryItem,
 );
