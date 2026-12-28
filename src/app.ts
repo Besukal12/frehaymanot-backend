@@ -1,12 +1,5 @@
-import express, {
-  type NextFunction,
-  type Request,
-  type Response,
-} from "express";
+import express from "express";
 import cookieParser from "cookie-parser";
-import Logger from "./core/Logger.js";
-import { AppError } from "./core/AppError.js";
-import { InternalError, PayloadTooLargeError } from "./core/CustomError.js";
 import authRouter from "./modules/auth/auth.route.js";
 import departmentRouter from "./modules/department/department.route.js";
 import studentsRouter from "./modules/students/students.route.js";
