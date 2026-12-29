@@ -1,5 +1,8 @@
 import { Router } from "express";
-import { DepartmentRole, DepartmentType } from "../../generated/prisma/enums.js";
+import {
+  DepartmentRole,
+  DepartmentType,
+} from "../../generated/prisma/enums.js";
 import {
   requireAuth,
   requireSuperAdminOrDepartmentTypeRole,

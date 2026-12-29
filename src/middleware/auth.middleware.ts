@@ -9,6 +9,7 @@ import {
 } from "../core/CustomError.js";
 import { prisma } from "../config/prisma.js";
 import {
+  ClassType,
   DepartmentRole,
   DepartmentType,
   UserStatus,
@@ -188,6 +189,72 @@ export function requireSuperAdminOrDepartmentTypeRole(
       return;
     }
 
+    const membership = await prisma.userDepartmentRole.findUnique({
+      where: { userId: req.auth.userId },
+      select: {
+        role: true,
+        departmentId: true,
+        department: { select: { type: true, isActive: true } },
+      },
+    });
+
+    if (
+      !membership ||
+      !membership.department.isActive ||
+      membership.department.type !== departmentType ||
+      !roles.includes(membership.role)
+    ) {
+      throw new ForbiddenError(
+        `Access requires an active ${departmentType.toLowerCase()} department role.`,
+      );
+    }
+
+    req.departmentAccess = {
+      isSuperAdmin: false,
+      departmentId: membership.departmentId,
+      role: membership.role,
+    };
+    next();
+  };
+}
+
+export function requireSuperAdminOrClassDepartmentRole(
+  resolveClassId: (req: Request) => Promise<number>,
+  ...roles: DepartmentRole[]
+) {
+  return async (
+    req: Request,
+    _res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    if (!req.auth) throw new UnauthorizedError("Authentication required.");
+
+    const user = await prisma.user.findUnique({
+      where: { id: req.auth.userId },
+      select: { isSuperAdmin: true, status: true },
+    });
+
+    if (!user || user.status !== UserStatus.ACTIVE) {
+      throw new UnauthorizedError("An active account is required.");
+    }
+
+    if (user.isSuperAdmin) {
+      req.departmentAccess = { isSuperAdmin: true };
+      next();
+      return;
+    }
+
+    const classId = await resolveClassId(req);
+    const classRecord = await prisma.class.findUnique({
+      where: { id: classId },
+      select: { type: true },
+    });
+    if (!classRecord) throw new NotFoundError("Class not found.");
+
+    const departmentType =
+      classRecord.type === ClassType.COURSE
+        ? DepartmentType.EDUCATION
+        : DepartmentType.MEMBERS;
     const membership = await prisma.userDepartmentRole.findUnique({
       where: { userId: req.auth.userId },
       select: {

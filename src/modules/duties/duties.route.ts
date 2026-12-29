@@ -1,8 +1,8 @@
 import { Router } from "express";
-import { DepartmentRole } from "../../generated/prisma/enums.js";
+import { DepartmentRole, DepartmentType } from "../../generated/prisma/enums.js";
 import {
   requireAuth,
-  requireSuperAdminOrDepartmentRole,
+  requireSuperAdminOrDepartmentTypeRole,
 } from "../../middleware/auth.middleware.js";
 import {
   AssignDutyStudents,
@@ -21,7 +21,8 @@ import {
 const router = Router();
 const dutyAdminAccess = [
   requireAuth,
-  requireSuperAdminOrDepartmentRole(
+  requireSuperAdminOrDepartmentTypeRole(
+    DepartmentType.MEMBERS,
     DepartmentRole.ADMIN,
     DepartmentRole.STAFF,
   ),

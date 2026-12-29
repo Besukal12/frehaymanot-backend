@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Request } from "express";
 import { prisma } from "../../config/prisma.js";
 import { singleParam } from "../../lib/expressParams.js";
 import {
@@ -8,8 +8,10 @@ import {
 import {
   requireAuth,
   requireStudentOwnerOrMembersDepartment,
+  requireSuperAdminOrClassDepartmentRole,
   requireSuperAdminOrDepartmentTypeRole,
 } from "../../middleware/auth.middleware.js";
+import { BadRequestError, NotFoundError } from "../../core/CustomError.js";
 import {
   CreateSession,
   ListSessions,
@@ -33,15 +35,6 @@ import {
 
 const router = Router();
 
-const courseAccess = [
-  requireAuth,
-  requireSuperAdminOrDepartmentTypeRole(
-    DepartmentType.EDUCATION,
-    DepartmentRole.ADMIN,
-    DepartmentRole.STAFF,
-  ),
-];
-
 const membersAccess = [
   requireAuth,
   requireSuperAdminOrDepartmentTypeRole(
@@ -51,20 +44,74 @@ const membersAccess = [
   ),
 ];
 
-router.post("/sessions", ...courseAccess, CreateSession);
+type ClassIdResolver = (req: Request) => Promise<number>;
+
+const classFromBody: ClassIdResolver = async (req) => {
+  const classId: unknown = req.body?.classId;
+  if (typeof classId !== "number" || !Number.isInteger(classId) || classId < 1) {
+    throw new BadRequestError("Invalid class ID.");
+  }
+  return classId;
+};
+const classFromSession: ClassIdResolver = async (req) => {
+  const session = await prisma.learningSession.findUnique({
+    where: { id: singleParam(req, "id") },
+    select: { classId: true },
+  });
+  if (!session) throw new NotFoundError("Session not found.");
+  return session.classId;
+};
+const classFromAttendanceRecord: ClassIdResolver = async (req) => {
+  const record = await prisma.attendanceRecord.findUnique({
+    where: { id: singleParam(req, "id") },
+    select: { session: { select: { classId: true } } },
+  });
+  if (!record) throw new NotFoundError("Attendance record not found.");
+  return record.session.classId;
+};
+const classAttendanceAccess = (resolveClassId: ClassIdResolver) => [
+  requireAuth,
+  requireSuperAdminOrClassDepartmentRole(
+    resolveClassId,
+    DepartmentRole.ADMIN,
+    DepartmentRole.STAFF,
+  ),
+];
+
+router.post("/sessions", ...classAttendanceAccess(classFromBody), CreateSession);
 router.get("/sessions", requireAuth, ListSessions);
 router.get("/sessions/:id", requireAuth, GetSession);
-router.patch("/sessions/:id", ...courseAccess, UpdateSession);
-router.post("/sessions/:id/qr/open", ...courseAccess, OpenNormalQr);
-router.post("/sessions/:id/qr/late/open", ...courseAccess, OpenLateQr);
+router.patch(
+  "/sessions/:id",
+  ...classAttendanceAccess(classFromSession),
+  UpdateSession,
+);
+router.post(
+  "/sessions/:id/qr/open",
+  ...classAttendanceAccess(classFromSession),
+  OpenNormalQr,
+);
+router.post(
+  "/sessions/:id/qr/late/open",
+  ...classAttendanceAccess(classFromSession),
+  OpenLateQr,
+);
 router.post("/qr", requireAuth, SubmitQr);
-router.post("/sessions/:id/attendance/manual", ...courseAccess, RecordManual);
+router.post(
+  "/sessions/:id/attendance/manual",
+  ...classAttendanceAccess(classFromSession),
+  RecordManual,
+);
 router.post(
   "/sessions/:id/attendance/finalize",
-  ...courseAccess,
+  ...classAttendanceAccess(classFromSession),
   FinalizeSession,
 );
-router.patch("/attendance/:id", ...courseAccess, CorrectAttendance);
+router.patch(
+  "/attendance/:id",
+  ...classAttendanceAccess(classFromAttendanceRecord),
+  CorrectAttendance,
+);
 router.get(
   "/students/:studentId/attendance",
   requireStudentOwnerOrMembersDepartment,
